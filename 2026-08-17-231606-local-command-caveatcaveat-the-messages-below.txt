@@ -1,0 +1,602 @@
+ ▐▛███▜▌   Claude Code v2.1.228
+▝▜█████▛▘  Opus 5 · Claude Pro
+  ▘▘ ▝▝    ~\Documents\Code\dissertation-app
+
+
+❯ /clear                                                                        
+
+❯ This project has been the project for my master thesis dissertation, I have   
+  the file of the preparation of it in there                                    
+  @2026_PeresAlexandre_PlanoDissertacao.pdf so you can check, now I really have 
+  to write the real final document of the thesis, my part as you can read, is   
+  mostly the proposals part (the submissions/juries... was out of my scope) can 
+  you start by suggesting me for the final document a list of chapter (and      
+  subchapters) that might make sense to be in the final document                
+  ⎿  Referenced PDF 2026_PeresAlexandre_PlanoDissertacao.pdf (90 pages)
+
+● I'll read your dissertation plan to understand the scope and structure you
+  proposed.
+
+  Read 1 file (ctrl+o to expand)
+
+● Let me read the substantive chapters — introduction, objectives, methodology,
+  and the solution proposal.
+
+  Read 1 file (ctrl+o to expand)
+
+● Now let me survey what was actually built on the proposals side, so the
+  chapter list reflects reality rather than the plan.
+
+  Read 1 file, listed 2 directories, ran 3 shell commands (ctrl+o to expand)
+
+● I read the plan (all four chapters + appendices) and cross-checked it against
+  what's actually in the repo. Two things shape my suggestion:
+
+  - The plan's Ch.1–4 are a proposal; in the final document they become roughly
+  Ch.1–3, with the plan's Ch.4 (architecture/BPMN/ERD) splitting into a designed
+  chapter and a much bigger built chapter.
+  - The repo went considerably beyond the plan and deviated from it in ways 
+  worth writing about (Supabase → Spring Boot actually happened; RLS was dropped
+  in favour of Spring Security/JWT + method-level RBAC; departments, direct
+  attribution, audit log, admin account, email center all appeared later).
+  Deviations are good thesis material, not embarrassments.
+
+  ---
+  Proposed structure
+
+  1. Introduction
+
+  (mostly reusable from the plan, retensed and with results added)
+  - 1.1 Context and Background
+  - 1.2 Problem Statement
+  - 1.3 Objectives
+  - 1.4 Scope and Individual Contribution ← add this. State plainly that the
+  platform was built by two students, that this document covers the
+  proposals/attribution platform plus the shared foundation (auth, users,
+  editions, notifications, email, audit), and that submissions/juries/defences
+  were a colleague's scope. Do it in the Introduction, not buried later —
+  examiners need it up front, and it protects you.
+  - 1.5 Contributions (bulleted, concrete: a deployed platform replacing a ~2010
+  PHP system, two seriation algorithms, an AI-assisted development methodology
+  retrospective)
+  - 1.6 Document Structure
+
+  2. State of the Art and Related Work
+
+  (the plan's Ch.2, trimmed and rebalanced)
+  - 2.1 Academic Internship/Dissertation Management Systems — this is the gap in
+  your plan. Ch.2 currently reviews technologies but never related systems. Add
+  a look at comparable platforms (other universities' thesis-management
+  systems, FCT's own legacy system as a baseline, commercial/OSS equivalents). A
+  jury will ask "what exists already?"
+  - 2.2 Backend Architectures: BaaS vs. Custom
+  - 2.3 Data Persistence for Institutional Data (SQL vs. NoSQL) — shorten 
+  heavily. Three pages defending PostgreSQL for a relational academic domain is
+  more than the decision needs.
+  - 2.4 Frontend Frameworks and UX
+  - 2.5 AI-Assisted Development ("Vibe Coding") — expand instead. Cite what
+  literature exists on LLM-assisted development
+  quality/maintainability/security; this is the part you can actually contribute
+  to.
+  - 2.6 Summary and Justification of Technological Choices
+
+  3. Requirements and Analysis of the Legacy System
+
+  (the plan's Ch.3, largely intact)
+  - 3.1 Analysis of the Legacy System
+  - 3.2 Requirements Elicitation (methods, stakeholders, FR/NFR overview →
+  Appendix A)
+  - 3.3 Actors and Use Cases (→ Appendix B)
+  - 3.4 Requirements Evolution ← add. Your plan explicitly called requirements
+  "a living artifact". Deliver on it: which requirements were added, dropped, or
+  reinterpreted during development, and why. Cheap to write, and it makes the
+  iterative methodology credible instead of decorative.
+
+  4. Solution Design
+
+  (the plan's 4.1–4.3, updated to the as-built design)
+  - 4.1 Architectural Overview — the actual layered Spring Boot multi-module
+  split (common / proposals / submissions / runner) and why modules, not
+  microservices
+  - 4.2 Domain Model — the real schema, not the proposal ERD (Edition, Proposal,
+  Candidature/Preference, Attribution, SeriationRun, Company, User +
+  multi-role)
+  - 4.3 Core Process Models (BPMN, refined from Appendix C to match what
+  shipped)
+  - 4.4 Security Architecture — JWT + refresh, Google OAuth2, @PreAuthorize,
+  edition-scoped authorization (EditionAuthorizationService), and an honest 
+  subsection on why row-level security was dropped in the move off Supabase
+  - 4.5 Cross-Cutting Concerns — notifications, audit logging, i18n, feature
+  flags, file storage
+
+  5. Implementation
+
+  The core chapter. Organize by domain, not by layer — one section per 
+  lifecycle, each ending with the interesting engineering problem rather than a 
+  code tour.
+  - 5.1 Editions and Configuration (lifecycle, dates,
+  coordinators/sub-coordinators, enrollment modes)
+  - 5.2 Proposal Lifecycle and the Validation Feedback Loop (statuses,
+  clarifications, resubmission, internal notes, per-edition proposal numbering,
+  cross-edition import/resubmit)
+  - 5.3 Organizations and External Stakeholders (registration, validation,
+  employee hierarchy, self-managed orgs by email domain, protocols)
+  - 5.4 Student Participation: Enrollment, Preferences and Candidatures
+  - 5.5 Seriation and Attribution ← the technical centrepiece; give it real
+  depth
+    - 5.5.1 Problem formulation and the constraints from DI's rules
+    - 5.5.2 Algorithm A — merit-ordered internship placement (ECTS eligibility
+  gate, grade ordering, deterministic tiebreaks)
+    - 5.5.3 Algorithm B — dissertation matching by preference depth with advisor
+  ranking as tiebreak
+    - 5.5.4 Relation to classical matching (Gale–Shapley / stable marriage) and
+  why the deployed algorithms deliberately differ — this is where you earn marks
+    - 5.5.5 Direct attribution for master's editions (offer/confirm, no
+  seriation)
+    - 5.5.6 Determinism, re-runs, cancellation/revert, and auditability
+  - 5.6 Communication: Notifications and Email (SSE bell, notification types,
+  templates, the Direct Email Center, scheduled dispatch, and the deliverability
+  fix — that was a headline problem in Ch.1, so close the loop explicitly)
+  - 5.7 Administration, Auditing and Data Interoperability (audit log,
+  superuser/impersonation, imports/exports, grades & ECTS)
+  - 5.8 Deployment and Operations (Docker, GHCR, staging, Flyway strategy incl.
+  epoch versioning, zero-downtime notes)
+
+  6. AI-Assisted Development: Method and Retrospective
+
+  Make this a standalone chapter. It's in your abstract and keywords, and it's
+  the only part of the work that generalizes beyond FCT. As a subsection of
+  "Methodology" it will read as an excuse; as a chapter with evidence it's a
+  contribution.
+  - 6.1 The workflow adopted (Bolt.new/Lovable prototype → Claude Code-assisted
+  development, plan documents, per-feature docs, agent rules)
+  - 6.2 The Supabase → Spring Boot migration as a case study in refactoring
+  AI-generated code
+  - 6.3 What AI accelerated vs. what it degraded — with evidence: defect classes
+  found in review, security gaps, schema/type drift, duplicated logic, the
+  migration-versioning collisions
+  - 6.4 Practices that made it work (feature docs, layered rules, review agents,
+  tests as the guardrail)
+  - 6.5 Threats to validity — single developer, single codebase, no control
+  group. Say it yourself before the jury does.
+
+  7. Validation and Evaluation
+
+  The plan barely specifies this and it is the most likely place to lose marks. 
+  Decide the evaluation method early — some of it (usability testing, 
+  stakeholder sessions) has a lead time you cannot recover in September.
+  - 7.1 Evaluation methodology
+  - 7.2 Requirements coverage (traceability matrix FR/NFR → implementation →
+  Appendix)
+  - 7.3 Functional validation and automated testing (unit/integration coverage,
+  what's tested and what isn't)
+  - 7.4 Seriation correctness — scenario-based validation against hand-computed
+  expected outcomes and legacy-era real data if you can get it
+  - 7.5 Non-functional validation (performance on realistic volumes, security
+  review, email deliverability measurements, accessibility)
+  - 7.6 Stakeholder evaluation (coordinator/secretariat sessions; consider SUS
+  questionnaires — cheap, quantitative, and juries like them)
+  - 7.7 Comparison with the legacy platform (feature-by-feature and
+  effort-per-task)
+  - 7.8 Discussion and limitations
+
+  8. Conclusions and Future Work
+
+  - 8.1 Summary of the work
+  - 8.2 Objectives revisited (walk 1.3 point by point)
+  - 8.3 Lessons learned
+  - 8.4 Future work (full production rollout, remaining legacy data migration,
+  integration with institutional systems, seriation refinements, the
+  department-level generalization)
+
+  Appendices — A: FR/NFR catalog · B: Use case specifications · C: BPMN · D:
+  Final ERD · E: REST API reference · F: Database schema / migration history ·
+  G: Evaluation instruments (questionnaires, test scenarios)
+
+  ---
+  Three things I'd flag now, while there's still time to act on them
+
+  1. Evaluation is your weak flank. Chapters 1–5 will write themselves from what
+  you've built; Ch.7 needs data you don't have yet. Book the stakeholder
+  sessions and decide the metrics before you start writing.
+  2. Scope split. Since common (auth, users, editions, notifications, email,
+  audit) is shared with the submissions work, be explicit about joint vs.
+  individual authorship there — vagueness costs more than a plainly stated
+  shared foundation.
+  3. Don't let the write-up become a feature catalogue. You built a lot, and
+  Ch.5 will tempt you into listing all of it. Give depth to seriation, the
+  validation loop, and the migration; compress the CRUD.
+
+  Want me to turn this into AI Docs/thesis/OUTLINE.md with per-section page
+  budgets and pointers to the source material in the repo (feature docs, design
+  plans, code) for each section — and/or scaffold the LaTeX chapter files
+  against the NOVAthesis template you used for the plan?
+
+✻ Churned for 2m 3s
+
+❯ yes please and add that to the gitignore (but make it usable to you) - i don  
+  want to add those thesis files to git                                         
+
+  Listed 1 directory, ran 1 shell command (ctrl+o to expand)
+
+● There's a novathesis folder next to the repo — let me check whether that's
+  where the plan was written.
+
+  Searched for 2 patterns, read 2 files, listed 2 directories, ran 8 shell commands (ctrl+o to expand)
+
+● I have everything I need. The LaTeX lives in the separate novathesis repo (its
+  own git, chapters currently commented out after the "prep for final" commit),
+  so I'll scaffold there and keep the planning doc in this repo, gitignored.
+
+● Write(AI Docs\thesis\OUTLINE.md)
+  ⎿  Wrote 236 lines to AI Docs\thesis\OUTLINE.md
+       1 # Final Dissertation — Chapter Outline, Page Budgets and Source 
+       2 
+         eresAlexandre_PlanoDissertacao.pdf`
+       4 (the dissertation plan, February 2026) and from the state of thi
+       5 
+         7.5.5, `doctype=msc`)
+         8.tex`
+       8   - Appendices: `3-BackMatter/prep/` (A–D, reused from the plan)
+       9   - Chapter wiring: `0-Config/4_files.tex`
+          via `.claudeignore`).
+     … +399 lines (ctrl+o to expand)
+
+● Now the LaTeX scaffolds in the novathesis repo:
+
+● Write(~\Documents\Code\novathesis\2-MainMatter\final\chapter1.tex)  ⎿  Wrote 73 lines to ..\novathesis\2-MainMatter\final\chapter1.tex
+       1 %!TEX root = ../../template.tex
+       2 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+         %%%
+       4 %%
+       5 %% BUDGET: ~6 pages
+       6 %% REUSE:  2-MainMatter/prep/chapter1.tex (plan §1.1–1.3, §1.5)
+       7 %% NOTE:   the plan's §1.4 "Methodology" moves to Chapter 6.
+         %%%
+       9 
+      10 \typeout{NT FILE final/chapter1.tex}%
+     … +76 lines (ctrl+o to expand)
+
+● Write(~\Documents\Code\novathesis\2-MainMatter\final\chapter2.tex)
+  ⎿  Wrote 66 lines to ..\novathesis\2-MainMatter\final\chapter2.tex
+      1 %!TEX root = ../../template.tex
+      2 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      3 %% final/chapter2.tex — State of the Art and Related Work
+      4 %%
+      5 %% BUDGET: ~12 pages
+      7 %% WARNING: §2.1 and §2.5 need external reading not yet done. Sta
+        rt them early —
+      8 %%          they are the only sections that cannot be written fro
+      9 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+        %%
+     … +70 lines (ctrl+o to expand)
+
+● Write(~\Documents\Code\novathesis\2-MainMatter\final\chapter3.tex)
+  ⎿  Wrote 81 lines to ..\novathesis\2-MainMatter\final\chapter3.tex
+      1 %!TEX root = ../../template.tex
+      2 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+        %%
+        ystem
+      4 %%
+      5 %% BUDGET: ~10 pages
+      6 %% REUSE:  2-MainMatter/prep/chap3.tex (largely intact)
+        %%
+      8 
+      9 \typeout{NT FILE final/chapter3.tex}%
+     … +93 lines (ctrl+o to expand)
+
+● Write(~\Documents\Code\novathesis\2-MainMatter\final\chapter4.tex)
+  ⎿  Wrote 71 lines to ..\novathesis\2-MainMatter\final\chapter4.tex
+       1 %!TEX root = ../../template.tex
+       2 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+       3 %% final/chapter4.tex — Solution Design
+       4 %%
+       5 %% BUDGET: ~12 pages
+         -BUILT design.
+       7 %% WARNING: do not reprint the proposal ERD as if it still held.
+       8 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+       9 
+      10 \typeout{NT FILE final/chapter4.tex}%
+     … +80 lines (ctrl+o to expand)
+
+● Write(~\Documents\Code\novathesis\2-MainMatter\final\chapter5.tex)
+  ⎿  Wrote 158 lines to ..\novathesis\2-MainMatter\final\chapter5.tex
+      1 %!TEX root = ../../template.tex
+      2 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      3 %% final/chapter5.tex — Implementation
+      4 %%
+      5 %% BUDGET: ~22 pages — THE CORE CHAPTER
+        ss is, the design problem
+      7 %% it posed, how it was solved. Resist the feature catalogue: dep
+        th in §5.5, compress the CRUD.
+      9 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+        %%
+     … +194 lines (ctrl+o to expand)
+
+● Write(~\Documents\Code\novathesis\2-MainMatter\final\chapter6.tex)
+  ⎿  Wrote 77 lines to ..\novathesis\2-MainMatter\final\chapter6.tex
+      1 %!TEX root = ../../template.tex
+        %%
+      3 %% final/chapter6.tex — AI-Assisted Development: Method and Retro
+      4 %%
+      5 %% BUDGET: ~10 pages
+        e abstract and keywords,
+      7 %% and it is the only part of the work that generalizes beyond FC
+      8 %% "Methodology" it reads as an excuse; as a chapter with evidenc
+        e it is a contribution.
+        %%
+     … +94 lines (ctrl+o to expand)
+
+● Write(~\Documents\Code\novathesis\2-MainMatter\final\chapter7.tex)
+  ⎿  Wrote 85 lines to ..\novathesis\2-MainMatter\final\chapter7.tex
+       1 %!TEX root = ../../template.tex
+         %%%
+       3 %% final/chapter7.tex — Validation and Evaluation
+       4 %%
+       6 %% *** THE HIGHEST-RISK CHAPTER ***
+       7 %% Unlike Chapters 4–6 this cannot be written from the repositor
+       8 %% not exist yet. Book stakeholder sessions and fix the metrics 
+         BEFORE writing elsewhere.
+       9 %% Lead-time items: stakeholder sessions, SUS instrument, legacy
+      10 %% replay, and a deliverability measurement window.
+     … +87 lines (ctrl+o to expand)
+
+● Write(~\Documents\Code\novathesis\2-MainMatter\final\chapter8.tex)
+  ⎿  Wrote 46 lines to ..\novathesis\2-MainMatter\final\chapter8.tex
+       1 %!TEX root = ../../template.tex
+       2 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+       3 %% final/chapter8.tex — Conclusions and Future Work
+       4 %%
+       5 %% BUDGET: ~5 pages
+         be what the document
+       7 %% actually ended up saying.
+       8 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+       9 
+      10 \typeout{NT FILE final/chapter8.tex}%
+     … +44 lines (ctrl+o to expand)
+
+  Read 1 file (ctrl+o to expand)
+
+● Write(~\Documents\Code\novathesis\3-BackMatter\final\appendix_api.tex)
+  ⎿  Wrote 18 lines to ..\novathesis\3-BackMatter\final\appendix_api.tex
+       1 %!TEX root = ../../template.tex
+         %%%
+       3 %% final/appendix_api.tex — Appendix E: REST API Reference
+       5 %% SOURCE: springdoc-openapi, served at /swagger-ui/index.html w
+       6 %%         Export the OpenAPI document from /v3/api-docs and sum
+         marize BY DOMAIN
+         tion/attributions,
+       8 %%         notifications, email, administration).
+         d, path, required role,
+          these listings.
+     … +13 lines (ctrl+o to expand)
+
+● Write(~\Documents\Code\novathesis\3-BackMatter\final\appendix_schema.tex)
+  ⎿  Wrote 18 lines to ..\novathesis\3-BackMatter\final\appendix_schema.tex
+       1 %!TEX root = ../../template.tex
+         %%%
+       3 %% final/appendix_schema.tex — Appendix F: Database Schema and M
+       4 %%
+         69 migrations)
+       6 %% Two parts:
+         nd the enumerated types.
+       8 %%   2. The migration history as a record of schema EVOLUTION, w
+       9 %%      Section~\ref{sec:req_evolution} (requirements evolution)
+      10 %%      from sequential to epoch-second versioning and why.
+     … +13 lines (ctrl+o to expand)
+
+● Write(~\Documents\Code\novathesis\3-BackMatter\final\appendix_evaluation.tex)
+  ⎿  Wrote 18 lines to
+     ..\novathesis\3-BackMatter\final\appendix_evaluation.tex
+       1 %!TEX root = ../../template.tex
+         %%%
+       3 %% final/appendix_evaluation.tex — Appendix G: Evaluation Instru
+       4 %%
+       6 %%   - the stakeholder questionnaire (SUS plus domain-specific q
+         uestions);
+         e);
+       8 %%   - the seriation validation scenarios, with inputs and hand-
+       9 %%   - the raw results tables.
+         s to exist first.
+     … +12 lines (ctrl+o to expand)
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+● todonotes is loaded, so the scaffolds will compile. Now wiring them in:
+
+● Update(~\Documents\Code\novathesis\0-Config\4_files.tex)
+  ⎿  Added 13 lines
+      71  %              \ntaddfile{chapter}[phd,phdplan]{my-chapter} % j
+          ust both phd and phdplan documents
+      72  
+      73  
+      74 +%%----- FINAL DISSERTATION ----------------------------------- 
+      75 +%% Outline, page budgets and source material for each section: 
+      76 +%%    ../dissertation-app/AI Docs/thesis/OUTLINE.md            
+      77 +\ntaddfile{chapter}{final/chapter1}   % Introduction           
+         +               ~6 p                                            
+      78 +\ntaddfile{chapter}{final/chapter2}   % State of the Art and Re
+         +lated Work    ~12 p                                            
+      79 +\ntaddfile{chapter}{final/chapter3}   % Requirements and Legacy
+         + Analysis     ~10 p                                            
+      80 +\ntaddfile{chapter}{final/chapter4}   % Solution Design        
+         +              ~12 p                                            
+      81 +\ntaddfile{chapter}{final/chapter5}   % Implementation         
+         +              ~22 p                                            
+      82 +\ntaddfile{chapter}{final/chapter6}   % AI-Assisted Development
+         +              ~10 p                                            
+      83 +\ntaddfile{chapter}{final/chapter7}   % Validation and Evaluati
+         +on            ~12 p                                            
+      84 +\ntaddfile{chapter}{final/chapter8}   % Conclusions and Future 
+         +Work           ~5 p                                            
+      85 +                                                               
+      86 +%%----- DISSERTATION PLAN (February 2026) — kept for reuse --- 
+      87  %\ntaddfile{chapter}{prep/chapter1}
+      88  %\ntaddfile{chapter}{prep/chap2}
+      89  %\ntaddfile{chapter}{prep/chap3}
+
+● Update(~\Documents\Code\novathesis\0-Config\4_files.tex)
+  ⎿  Added 10 lines, removed 4 lines
+       99  % syntax: \ntaddfile{appendix}{filename}
+      100  %%%%\ntaddfile{appendix}{appendix1}
+      101  %%%%\ntaddfile{appendix}{appendix2}
+      102 -%\ntaddfile{appendix}{prep/appendix_fr_nfr}                   
+      103 -%\ntaddfile{appendix}{prep/appendix_use_cases}                
+      104 -%\ntaddfile{appendix}{prep/appendix_bpmn}                     
+      105 -%\ntaddfile{appendix}{prep/appendix_erd}                      
+      102  
+      103 +%% A–D carried over from the plan (update in place; the ERD ne
+          +eds redrawing)                                                
+      104 +\ntaddfile{appendix}{prep/appendix_fr_nfr}      % A - Function
+          +al and Non-Functional Requirements                            
+      105 +\ntaddfile{appendix}{prep/appendix_use_cases}   % B - Use Case
+          + Specifications                                               
+      106 +\ntaddfile{appendix}{prep/appendix_bpmn}        % C - BPMN of 
+          +Core Processes                                                
+      107 +\ntaddfile{appendix}{prep/appendix_erd}         % D - Entity-R
+          +elationship Diagram (REDRAW)                                  
+      108 +%% E–G new for the final document                             
+      109 +\ntaddfile{appendix}{final/appendix_api}        % E - REST API
+          + Reference                                                    
+      110 +\ntaddfile{appendix}{final/appendix_schema}     % F - Database
+          + Schema and Migration History                                 
+      111 +\ntaddfile{appendix}{final/appendix_evaluation} % G - Evaluati
+          +on Instruments                                                
+      112 +                                                              
+      113  %%------------------------------------------------------------
+      114  % Text annexes
+      115  % syntax: \ntaddfile{annex}{filename}
+
+● Now the ignore rules in dissertation-app:
+
+● Update(.gitignore)
+  ⎿  Added 6 lines
+      58  **/local-fixtures/
+      59  Despacho*.pdf
+      60  
+      61 +# Thesis writing. Personal working notes for the final disserta
+         +tion document — the LaTeX                                      
+      62 +# source lives in its own repository (../novathesis). Re-includ
+         +ed in .claudeignore so the                                     
+      63 +# assistant can still read and edit it.                        
+      64 +AI Docs/thesis/                                                
+      65 +*_PlanoDissertacao.pdf                                         
+      66 +                                                               
+      67  # Misc
+      68  temp/
+      69  tmp/
+
+● Write(.claudeignore)
+  ⎿  Added 7 lines, removed 1 line
+      1  !old_db_dumps/
+      2 -!old_db_dumps/professors.sql                                    
+      2   No newline at end of file
+      3 +!old_db_dumps/professors.sql                                    
+      4 +                                                                
+      5 +# Gitignored, but the assistant should still read and edit these
+        +: thesis working notes                                          
+      6 +# and the dissertation plan they are derived from.              
+      7 +!AI Docs/thesis/                                                
+      8 +!AI Docs/thesis/**                                              
+      9 +!2026_PeresAlexandre_PlanoDissertacao.pdf                       
+
+  Searched for 1 pattern, ran 2 shell commands (ctrl+o to expand)
+
+● It builds clean. Let me confirm the structure came through:
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+● All eight chapters and the appendices are wired. One practical addition to the
+  outline:
+
+● Update(AI Docs\thesis\OUTLINE.md)
+  ⎿  Added 14 lines
+      227  6. **Ch. 7** — as evaluation data arrives.
+      228  7. **Ch. 1 and 8** — last; they should describe what the docum
+           ent actually says.
+      229  
+      230 +## LaTeX practicalities                                       
+      231 +                                                              
+      232 +- Every scaffolded section carries its budget and sources in a
+          + `%` comment block, plus a `\todo{}`                          
+      233 +  marker. `todonotes` is already loaded (`0-Config/5_packages.
+          +tex:43`), so the markers render in the                        
+      234 +  margin and vanish when you delete them. `\listoftodos` gives
+          + you a progress checklist.                                    
+      235 +- **For §5.5 you will want algorithm pseudocode.** `algorithm2
+          +e` is present but commented out at                            
+      236 +  `0-Config/5_packages.tex:51` — uncomment it before writing t
+          +he seriation subsections.                                     
+      237 +- Cross-references in the scaffolds are inside comments, so th
+          +e skeleton compiles with no undefined                         
+      238 +  references. Uncomment them as the target sections get writte
+          +n.                                                            
+      239 +- The plan's chapters remain available at `2-MainMatter/prep/`
+          + (commented out in `4_files.tex`) —                           
+      240 +  copy from them rather than re-typing the reusable material. 
+      241 +- Build with `latexmk -xelatex template.tex` from the `novathe
+          +sis` root. Verified working: the                              
+      242 +  skeleton currently produces an 83-page document.            
+      243 +                                                              
+      244  ## Three risks to manage
+      245  
+      246  1. **Evaluation data has a lead time.** Ch. 1–6 will write the
+           mselves from the repo; Ch. 7 will not.
+
+● Chapter outline with page budgets and per-section source pointers into the
+  repo.
+
+  › [file] AI Docs\thesis\OUTLINE.md (17.8KB)
+
+● Done — outline, LaTeX scaffolding, and ignore rules, all verified.
+
+  What was created
+
+  AI Docs/thesis/OUTLINE.md (in this repo, gitignored) — the 8-chapter outline
+  with a per-section page budget (~89 pages main matter) and, for every section,
+  a pointer to the source material already in the repo: which feature doc,
+  which design plan, which Java class. Plus a recommended writing order (start
+  at Ch. 5, finish with Ch. 1 and 8) and the LaTeX practicalities.
+
+  LaTeX skeleton in ../novathesis/ (the separate thesis repo, where the plan was
+  written):
+  - 2-MainMatter/final/chapter1.tex … chapter8.tex
+  - 3-BackMatter/final/appendix_api.tex, appendix_schema.tex,
+  appendix_evaluation.tex (E–G)
+  - 0-Config/4_files.tex wired: final chapters active, plan chapters kept but
+  commented out for reuse, appendices A–D carried over from prep/
+
+  Each section carries its budget and sources in a comment block plus a \todo{}
+  marker. Verified: latexmk -xelatex builds clean, 83 pages, all eight chapters 
+  in the TOC.
+
+  Ignore setup
+
+  .gitignore now excludes AI Docs/thesis/ and *_PlanoDissertacao.pdf (the plan
+  PDF was showing up as untracked). Both are re-included in .claudeignore
+  following the old_db_dumps/ precedent already in this repo, so I can still
+  read and edit them. Confirmed with git check-ignore — neither appears in git 
+  status any more.
+
+  Two caveats worth knowing:
+  - .gitignore and .claudeignore are themselves tracked, so those two edits are
+  stageable changes. That's unavoidable if the rules are to work for you across
+  clones — but say the word and I'll keep them local in .git/info/exclude
+  instead.
+  - I created files in the novathesis repo but committed nothing in either repo.
+
+  Two things worth reading in the outline
+
+  §4.4 needs an RLS post-mortem. The plan commits to PostgreSQL Row-Level
+  Security in four separate places; the shipped system has none — authorization
+  is entirely JWT + Spring Security + @PreAuthorize + edition-scoped checks.
+  That's a defensible consequence of leaving Supabase, but a jury that read the
+  plan will look for the explanation.
+
+  Ch. 7 is your bottleneck. Chapters 1–6 can be written from the repository. Ch.
+  7 cannot — it needs stakeholder sessions, a SUS instrument, deliverability
+  measurements, and ideally historical edition data to replay through the
+  seriation algorithms. That last one would be the strongest empirical result in
+  the thesis and has the longest lead time. It's the thing to start chasing
+  this month, not in September.
+
+✻ Baked for 9m 2s

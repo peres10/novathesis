@@ -1,0 +1,77 @@
+%!TEX root = ../../template.tex
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% final/chapter6.tex — AI-Assisted Development: Method and Retrospective
+%%
+%% BUDGET: ~10 pages
+%% This is a STANDALONE CHAPTER by design. "Vibe Coding" is in the abstract and keywords,
+%% and it is the only part of the work that generalizes beyond FCT. As a subsection of
+%% "Methodology" it reads as an excuse; as a chapter with evidence it is a contribution.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\typeout{NT FILE final/chapter6.tex}%
+
+\chapter{AI-Assisted Development: Method and Retrospective}
+\label{cha:ai_assisted}
+
+\section{The Development Workflow Adopted}
+\label{sec:ai_workflow}
+% BUDGET: 2 pages
+% SOURCE: plan §1.4 steps 3–4; the .claude/ tooling in the repository
+%         (rules/ auto-loaded by file pattern, commands/, skills/, agents/);
+%         the plan-document discipline in AI Docs/design/ — 14 feature areas, most with
+%         paired PLAN/PROGRESS documents.
+% Narrative: prompt-to-prototype tooling (Bolt.new, Lovable) for the first iteration,
+% then agentic assistance (Claude Code) against a written plan for each feature.
+
+\todo{Write.}
+
+\section{Case Study: The Supabase to Spring Boot Migration}
+\label{sec:ai_migration}
+% BUDGET: 2.5 pages
+% The plan predicted this migration (§1.4 step 5) and it happened. Report:
+%   - what survived the migration (the relational model, broadly);
+%   - what had to be rewritten wholesale (all authorization — see Section~\ref{sec:design_security});
+%   - what the migration cost, and whether the prototype-first approach still paid for itself.
+% This is the most concrete evidence in the chapter: a real refactoring of AI-generated code
+% into an institutional architecture.
+
+\todo{Write.}
+
+\section{What AI Accelerated and What It Degraded}
+\label{sec:ai_evaluation}
+% BUDGET: 3 pages
+% *** EVIDENCE REQUIRED — this section carries the chapter ***
+% The credible evidence is a DEFECT TAXONOMY, not a productivity claim. Classes observed:
+%   - security gaps (missing @PreAuthorize, over-permissioned endpoints, ownership checks)
+%   - schema/type drift between Java enums and TypeScript types
+%   - duplicated business logic across call sites
+%   - Flyway migration version collisions across parallel branches
+%   - i18n key drift between en/pt translation files
+% The repository's own tooling was built in response to these: /check-security, /sync-types,
+% /check-i18n, the migration-checker agent, the backend/frontend reviewer agents.
+%
+% DESCRIPTIVE CONTEXT (measured 2026-08-15, branch feat/working-for-lei-and-maed):
+%   521 commits, 2026-03-04 to 2026-08-12 (matching the plan's March–September schedule)
+%   779 Java files, 286 TypeScript/TSX files, 69 Flyway migrations, 81 backend test classes
+% Use these as context ONLY. File counts do not measure output and there is no baseline to
+% compare against — claiming a productivity multiplier from them would not survive questioning.
+
+\todo{Write — build the defect taxonomy.}
+
+\section{Practices That Made It Work}
+\label{sec:ai_practices}
+% BUDGET: 1.5 pages
+% Durable written context (per-feature documentation), conventions loaded by file pattern,
+% review passes by specialized agents, and automated tests as the guardrail
+% (AI Docs/TEST_COVERAGE_TRACKER.md). Frame these as transferable findings.
+
+\todo{Write.}
+
+\section{Threats to Validity}
+\label{sec:ai_threats}
+% BUDGET: 1 page
+% Single developer, single codebase, single domain, no control group, self-reported experience,
+% and an author who is not a neutral observer of his own method. State all of it plainly here —
+% before the jury does.
+
+\todo{Write.}

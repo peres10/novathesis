@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(latexmk *)",
+      "Bash(xelatex *)",
+      "Bash(biber *)",
+      "Bash(grep *)",
+      "Bash(sed -n *)",
+      "Bash(head *)",
+      "Bash(tail *)",
+      "Bash(wc *)",
+      "Bash(ls *)",
+      "Bash(cat 2-MainMatter/*)",
+      "Bash(cat 3-BackMatter/*)",
+      "Bash(cat 0-Config/*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Read(//C/Users/alexp/Documents/Code/dissertation-app/**)",
+      "Read(//C/Users/alexp/Documents/Code/estagios_code/**)"
+    ],
+    "deny": [
+      "Bash(rm -rf *)",
+      "Bash(git push*)",
+      "Bash(git reset --hard*)",
+      "Bash(git commit*)",
+      "Write(2-MainMatter/prep/**)",
+      "Write(3-BackMatter/prep/**)",
+      "Edit(2-MainMatter/prep/**)",
+      "Edit(3-BackMatter/prep/**)"
+    ]
+  }
+}

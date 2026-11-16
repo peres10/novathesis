@@ -1,0 +1,259 @@
+%!TEX root = ../../template.tex
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% final/chapter5.tex — Implementation
+%%
+%% BUDGET: ~22 pages — THE CORE CHAPTER
+%% Organize by domain, not by layer. Each section: what the process is, the design problem
+%% it posed, how it was solved. Resist the feature catalogue: depth in §5.5, compress the CRUD.
+%% THIS CHAPTER WILL OVERRUN. Guard the budget.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\typeout{NT FILE final/chapter5.tex}%
+
+\chapter{Implementation}
+\label{cha:implementation}
+
+\section{Editions and Configuration}
+\label{sec:impl_editions}
+% BUDGET: 2 pages
+% SOURCE: ../dissertation-app/.claude/docs/features/editions.md; common/edition/ (entity, phase,
+%         archive, service); proposals/edition/ (EditionPage); AI Docs/design/edition-archive/PLAN.md
+% SCOPE: the Edition entity lives in the shared module `common`, and git log on that package shows
+%        three authors (Peres 32, Ribeiro 18, Preguica 10 commits). The section therefore describes
+%        only the PROPOSALS side: types Bachelor_Internship and Master_Thesis. The third type,
+%        Master_Submission (delivery edition: finish/reopen, freeze), belongs to the other
+%        dissertation and is deliberately not described. Enrollment (EditionEnrollment) is also in
+%        `common`; only the self-enrollment and roster parts used by proposals editions are covered.
+% VERIFIED (paths relative to app/backend/common/src/main/java/.../common/edition/):
+%   model/entity/EditionStatus.java ........ Active, Finished, Archived
+%   model/entity/EditionType.java .......... STUDENT_SELF_ENROLLABLE = {Bachelor_Internship, Master_Thesis}
+%   model/entity/EnrollmentMode.java ....... Open, Password   (migration V8__Edition_Enrollment_Mode.sql)
+%   phase/EditionPhase.java ................ seven phases, backed by EditionDates columns
+%   archive/EditionArchivePolicy, ArchivedEditionInterceptor, EditionDeletionInspector
+%   service/EditionAuthorizationService, EditionDepartmentPolicy
+%   V7__Student_Participation.sql:231 ...... edition_timeline_event, UNIQUE (edition_id, event_type)
+%   V1788822425__Edition_Departments.sql ... edition_department
+% FOUND DIFFERENT FROM THE DOC: editions.md says phase dates are "currently enforced at"
+%   ProposalServiceImpl.submit only. The code calls EditionPhaseService.assertOpen in four services:
+%   ProposalServiceImpl (proposal submission), StudentPreferenceServiceImpl (PROPOSAL_SHARING,
+%   CHOICES), SeriationServiceImpl (EXECUTION). The text follows the code.
+% CUT: the delivery-edition finish/reopen/freeze material, the per-endpoint authorization tables,
+%   the secretariat read-only views (belong to 5.7), the CLIP import (shared with the other work).
+
+An edition is one academic semester of one degree path. It is the unit around which the rest of the
+platform is organized: proposals, students, coordinators, dates, news and information pages all
+belong to an edition. The platform has two kinds of proposals editions, the bachelor internship
+edition (\texttt{Bachelor\_Internship}) and the master's dissertation edition (\texttt{Master\_Thesis}).
+A third type, used for the delivery of the dissertation, belongs to the other dissertation and is not
+described here. Editions are part of the foundation shared by both subsystems, so this section covers
+only what the proposals side needs from them.
+
+\subsection{Lifecycle and Archiving}
+
+An edition has one of three statuses: \texttt{Active}, \texttt{Finished} and \texttt{Archived}.
+Several editions can be active at the same time, which is the normal situation, since the internship
+and the dissertation editions of the same semester run in parallel. For proposals editions,
+\texttt{Finished} is only a label. The status that changes behaviour is \texttt{Archived}.
+
+An archived edition is read-only for everyone, including coordinators and administrators, but it is
+hidden from nobody. Students and professors keep seeing their proposals, rankings and attributions,
+and no action can change them. The design problem was how to apply this to the many write operations
+in an edition without checking the status by hand in each one. The solution has one rule and two
+mechanisms. The rule is a single class, \texttt{EditionArchivePolicy}, which is the only place that
+decides whether an edition accepts writes. The first mechanism is an interceptor that refuses every
+\texttt{POST}, \texttt{PUT}, \texttt{PATCH} and \texttt{DELETE} on a route that names the edition in
+its path or parameters, so routes added later are covered without extra work. The second is an
+explicit check in the services that reach the edition through another object, for example a proposal
+or an attribution. An edition is archived and restored only through dedicated endpoints, and both
+transitions are recorded in the audit log. Deleting an edition is limited to administrators, and only
+when it is archived and holds no proposals, enrollments or other content.
+
+\subsection{Key Dates and Phases}
+
+Each edition has a set of dates that define seven phases: proposal submission, proposal validation,
+presentation scheduling, presentations, proposal sharing, student choices and execution. The
+coordinator sets them when configuring the edition. Enforcement is optional and defined per edition.
+When it is on, a service that is about to perform a phase-bound action asks the phase service whether
+the window is open, and the request is refused with an explicit message if it is not. The checks
+exist where the action happens: submitting a proposal, viewing the available proposals, ranking them
+and running the seriation. A missing date is read as an open window, so an incomplete configuration
+never locks anyone out. Enforcement is optional because it let the coordinators run a specific
+edition for testing, and because the first editions started before all their dates had been fixed.
+\todo{Confirm the second reason with the coordinators, or remove it. The first is in the code comments; the second is a guess.}
+
+Some events are driven by the dates rather than by a user. A scheduler runs once a day, and sends the
+notifications that depend on the calendar. Each event is recorded in a table with a uniqueness
+constraint on the edition and the event type, so that it fires once per edition even if the scheduler
+runs again. The scheduler is turned off in the development profile.
+
+\subsection{Coordinators}
+
+Every edition has a main coordinator, who is set when the edition is created, and any number of
+subcoordinators. Only the main coordinator or an administrator can transfer the main role.
+Subcoordinators are professors who administer the edition without any system-wide permission, and
+they do not hold the coordinator role. This has a consequence for authorization. A check on the role
+alone would block exactly the people who need the coordinator panel, so on edition-scoped endpoints
+the role is only a coarse gate, and the decision is made by a service that checks the list of
+coordinators of that edition. Section~4.4 returns to this design.
+% Section~\ref{sec:design_security}
+
+An edition may also name the departments that run it. Professors from other departments, for example
+on a jointly-run master's, can be coordinators. The departments are used to filter the lists of
+professors shown to the coordinator, with an option to show all of them. They do not grant any
+permission, since otherwise every professor of a participating department could administer the
+edition.
+
+\subsection{Enrollment and Edition Pages}
+
+A student must be enrolled in an edition to enter it. The enrollment is keyed by the edition and the
+student number, not by the account, because coordinators can import a roster before the students have
+ever signed in. The link to an account is filled in later, when the student enrolls or signs in.
+Students can enroll themselves in proposals editions only. The edition is either open, or protected by
+a password that is stored as a hash. The self-enrollment is refused on the server for any other type
+of edition, and not only hidden in the list. A student who is not enrolled receives a not-found
+response for the edition, rather than a forbidden one, so the edition is not revealed.
+
+Coordinators build the roster by adding students one by one, by choosing registered students, or by
+uploading a spreadsheet. The upload is done in two steps. The file is first parsed and shown for
+review, with errors reported by line, and nothing is written until the coordinator confirms.
+Accounts are created for students who do not have one yet. Finally, each edition has its own
+information pages and news, which coordinators and subcoordinators maintain and all users can read.
+
+The common idea in this section is that a rule about an edition is written once and applied from
+there: the status in one policy, the dates in one phase service and the permissions in one
+authorization service.
+
+\section{Proposal Lifecycle and the Validation Feedback Loop}
+\label{sec:impl_proposals}
+% BUDGET: 3 pages
+% SOURCE: .claude/docs/features/proposals.md (453 lines — the richest single source);
+%         app/backend/proposals/.../proposal/; AI Docs/PROPOSALS_INTERNAL_NOTES_IMPLEMENTATION_PLAN.md
+% Statuses and transitions; the clarification/resubmission loop that Chapter~\ref{cha:requirements}
+% identified as missing from the legacy system; internal notes; per-edition proposal numbering (V11);
+% cross-edition import and resubmission; coordinator revert of an acceptance.
+
+\todo{Write.}
+
+\section{Organizations and External Stakeholders}
+\label{sec:impl_companies}
+% BUDGET: 2.5 pages
+% SOURCE: .claude/docs/features/companies.md; AI Docs/design/company-overhaul/01–06;
+%         app/backend/proposals/.../company/
+% Registration and validation, employee hierarchy and responsibles, self-managed organizations
+% with domain auto-join (V13), company-employee email verification before account activation
+% (V1784337904), protocol management.
+
+\todo{Write.}
+
+\section{Student Participation: Enrollment, Preferences and Candidatures}
+\label{sec:impl_participation}
+% BUDGET: 2.5 pages
+% SOURCE: AI Docs/design/student-participation/01-ENROLLMENT.md, 03-RANKING.md,
+%         04-DOCUMENTS.md, 05-ADVISOR-RANKING.md;
+%         app/backend/proposals/.../participation/ranking/, participation/document/
+% Enrollment lifecycle, preference ranking with per-edition limits, supporting documents
+% (CVs, motivation letters), advisor-side ranking of candidates, candidature management.
+
+\todo{Write.}
+
+%%=================================================================
+%% §5.5 — THE TECHNICAL CENTREPIECE. 6 pages. Do not compress this one.
+%% SOURCE: AI Docs/design/student-participation/06-SERIATION.md, 07-CONFIRMATION.md
+%%         app/backend/proposals/.../participation/seriation/engine/
+%%=================================================================
+
+\section{Seriation and Attribution}
+\label{sec:impl_seriation}
+
+\subsection{Problem Formulation}
+\label{ssec:seriation_problem}
+% BUDGET: 1 page
+% DI's placement rules as formal constraints; why an off-the-shelf matcher does not fit.
+
+\todo{Write.}
+
+\subsection{Algorithm A: Merit-Ordered Internship Placement}
+\label{ssec:seriation_internship}
+% BUDGET: 1.5 pages
+% SOURCE: InternshipSeriationStrategy.java
+% ECTS eligibility gate -> merit order (average grade desc, completed ECTS desc,
+% student number asc, for determinism) -> each student takes their highest still-available
+% choice. Document the outcome taxonomy for unplaced students:
+% no_record / ineligible_ects / no_available_choice.
+
+\todo{Write.}
+
+\subsection{Algorithm B: Dissertation Matching by Preference Depth}
+\label{ssec:seriation_dissertation}
+% BUDGET: 1.5 pages
+% SOURCE: DissertationSeriationStrategy.java
+% Iterate by preference depth; at each depth, students contending for the same proposal are
+% separated by the advisor's own ranking of candidates (AdvisorPreference), falling back to the
+% student's rank and then student number. Mutual first choice resolves at depth 1.
+
+\todo{Write.}
+
+\subsection{Relation to Classical Matching Algorithms}
+\label{ssec:seriation_theory}
+% BUDGET: 1.5 pages
+% *** THIS IS WHERE THE CHAPTER EARNS ITS MARKS ***
+% Position both algorithms against Gale–Shapley / stable marriage / hospital-residents.
+% Explain why the deployed algorithms deliberately differ: merit ordering is an institutional
+% requirement rather than a preference, advisors rank only their own candidates, and stability
+% is not the optimization objective. Discuss what is gained and what is given up.
+
+\todo{Write — the theoretical positioning.}
+
+\subsection{Direct Attribution for Master's Editions}
+\label{ssec:seriation_direct}
+% BUDGET: 0.5 pages
+% SOURCE: AI Docs/design/masters-direct-attribution/PLAN.md; migration V17
+% Offer/confirm instead of seriation; multiple pending offers per student.
+
+\todo{Write.}
+
+\subsection{Determinism, Provenance and Reversibility}
+\label{ssec:seriation_auditability}
+% BUDGET: 1 page
+% SeriationRun as a provenance record, re-runs, cancellation and revert after confirmation
+% (AI Docs/design/attribution-cancel-revert/PLAN.md), and the audit trail.
+
+\todo{Write.}
+
+%%=================================================================
+
+\section{Communication: Notifications and Email}
+\label{sec:impl_communication}
+% BUDGET: 2 pages
+% SOURCE: .claude/docs/features/notifications.md, email.md;
+%         common/notification/, common/email/;
+%         AI Docs/design/2026-06-27-direct-email-center-plan.md (migration V10);
+%         AI Docs/design/2026-07-07-email-notifications-preferences.md
+% SSE notification bell and typed notifications; templated transactional email; the Direct
+% Email Center for coordinators; scheduled dispatch; email modes (LOG_ONLY/TEST/PRODUCTION).
+% Close the loop on the deliverability crisis from Section~\ref{sec:intro_problem_statement}.
+
+\todo{Write.}
+
+\section{Administration, Auditing and Data Interoperability}
+\label{sec:impl_admin}
+% BUDGET: 2 pages
+% SOURCE: .claude/docs/features/admin.md, audit-log.md, user-management.md;
+%         common/audit/, common/spreadsheet/SpreadsheetReader,
+%         AcademicRecordExcelWriter, AI Docs/PROPOSAL_EXPORT_PLAN.md
+% Audit log and how actions are instrumented; superuser/impersonation with full attribution;
+% bulk imports with validation; exports in open formats — the interoperability gap identified
+% in Section~\ref{ssec:req_legacy_data}.
+
+\todo{Write.}
+
+\section{Deployment and Operations}
+\label{sec:impl_deployment}
+% BUDGET: 2 pages
+% SOURCE: app/Dockerfile, .github/workflows/deploy-staging.yml, docker-compose.staging.yml;
+%         .agents/rules/flyway-migrations.md; AI Docs/design/2026-07-02-zero-downtime-deploy-plan.md
+% Containerized build serving the SPA same-origin; GHCR + staging pipeline; the Flyway strategy,
+% including the switch to epoch-second migration versioning to avoid collisions between parallel
+% branches — a genuine multi-developer lesson worth reporting.
+
+\todo{Write.}

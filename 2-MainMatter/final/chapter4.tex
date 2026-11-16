@@ -1,0 +1,71 @@
+%!TEX root = ../../template.tex
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% final/chapter4.tex — Solution Design
+%%
+%% BUDGET: ~12 pages
+%% REUSE:  2-MainMatter/prep/chap4.tex §4.1–4.3, rewritten as AS-BUILT design.
+%% WARNING: do not reprint the proposal ERD as if it still held.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\typeout{NT FILE final/chapter4.tex}%
+
+\chapter{Solution Design}
+\label{cha:design}
+
+\section{Architectural Overview}
+\label{sec:design_architecture}
+% BUDGET: 2.5 pages
+% SOURCE: AI Docs/design/ARCHITECTURE.md
+% Cover the Maven multi-module split (common / proposals / submissions / runner), why modules
+% rather than microservices for a department-scale system, and the fact that only `runner` is
+% bootable (component scan across the whole package tree).
+
+\todo{Write the as-built architecture.}
+
+\section{Domain Model}
+\label{sec:design_domain}
+% BUDGET: 3 pages
+% SOURCE: AI Docs/design/BRANCH_DATA_MODELS.md; the real schema in
+%         app/backend/runner/src/main/resources/db/migration/ (69 migrations).
+% Core entities: User (+ multi-role), Edition, Proposal, StudentPreference/AdvisorPreference,
+% Attribution, SeriationRun, Company, Department, StudentAcademicRecord.
+% Redrawn ERD goes in Appendix~\ref{cha:appendix_erd}.
+
+\todo{Write the domain model; redraw the ERD.}
+
+\section{Core Process Models}
+\label{sec:design_bpmn}
+% BUDGET: 2 pages
+% SOURCE: plan Appendix C, refined to what shipped.
+% Worth contrasting "as designed" against "as built" — the proposal validation loop gained
+% states that the plan's diagram does not show.
+
+\todo{Refine the BPMN models.}
+
+\section{Security Architecture}
+\label{sec:design_security}
+% BUDGET: 3 pages
+% SOURCE: .claude/docs/features/auth.md; common/security/, JwtAuthenticationFilter,
+%         @PreAuthorize usage, EditionAuthorizationService, proposals/security/.
+%
+% MUST ADDRESS — the RLS post-mortem:
+% The plan committed repeatedly to PostgreSQL Row-Level Security as the authorization
+% mechanism (plan §2.1.1, §3.2.4 NFR-SEC, §4.1, §4.3). The shipped system uses
+% application-layer authorization instead — JWT + Spring Security + method-level @PreAuthorize
+% + edition-scoped checks — and no RLS at all. This follows directly from leaving Supabase.
+% It is defensible (a single trusted application user; rules richer than RLS expresses;
+% testability) but it must be argued, with the trade-off stated: a database-level breach or a
+% second API client loses the safety net that RLS would have provided.
+% A jury that read the plan WILL look for this section.
+
+\todo{Write the security architecture, including the RLS post-mortem.}
+
+\section{Cross-Cutting Concerns}
+\label{sec:design_crosscutting}
+% BUDGET: 1.5 pages
+% Notifications (common/notification/, SSE), auditing (common/audit/),
+% internationalization (messages*.properties + frontend locales/),
+% feature flags (common/config/features — FeatureGateFilter + /api/platform/features),
+% file storage (common/storage/FileStorageService).
+
+\todo{Write the cross-cutting concerns.}
