@@ -59,7 +59,7 @@ So Ch. 7 needs: one small usability round (5–10 people, you can reuse her inst
 Order: fix vocabulary here first. Compress CRUD; depth only on 5.5, 5.2, and the migration.
 
 - [x] 5.1 Editions and Configuration (2 p) — drafted 2026-11-15; needs your read, the fact-checker pass, and 1 todo (reason for optional date enforcement)
-- [ ] **[BOTH]** 5.2 Proposal Lifecycle and Validation Feedback Loop (3 p) — statuses, clarifications, resubmission, internal notes, numbering, cross-edition import
+- [x] 5.2 Proposal Lifecycle and Validation Feedback Loop (3 p) — drafted 2026-11-18; needs your read + fact-checker pass (revert/import/internal notes were taken from the feature doc, not re-read in code)
 - [ ] **[BOTH]** 5.3 Organizations and External Stakeholders (2.5 p) — note protocols are **not** implemented
 - [ ] **[BOTH]** 5.4 Student Participation (2.5 p)
 - [ ] **[BOTH]** 5.5 Seriation and Attribution (6 p) — **uncomment `algorithm2e`** in `0-Config/5_packages.tex:51` first

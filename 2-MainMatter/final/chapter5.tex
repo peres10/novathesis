@@ -126,13 +126,121 @@ authorization service.
 \section{Proposal Lifecycle and the Validation Feedback Loop}
 \label{sec:impl_proposals}
 % BUDGET: 3 pages
-% SOURCE: .claude/docs/features/proposals.md (453 lines — the richest single source);
-%         app/backend/proposals/.../proposal/; AI Docs/PROPOSALS_INTERNAL_NOTES_IMPLEMENTATION_PLAN.md
-% Statuses and transitions; the clarification/resubmission loop that Chapter~\ref{cha:requirements}
-% identified as missing from the legacy system; internal notes; per-edition proposal numbering (V11);
-% cross-edition import and resubmission; coordinator revert of an acceptance.
+% SOURCE: ../dissertation-app/.claude/docs/features/proposals.md; proposals/proposal/service/
+%         ProposalServiceImpl.java; AI Docs/PROPOSALS_INTERNAL_NOTES_IMPLEMENTATION_PLAN.md
+% SCOPE: proposals are the proposals-side core, so this section is fully in scope. The notification
+%        and audit calls it mentions belong to the jointly built foundation (Section 5.6/5.7).
+% VERIFIED IN THE CODE (ProposalServiceImpl.java unless stated):
+%   submit() ............ Draft -> Submitted; PendingClarifications -> Submitted; both call
+%                         editionPhaseService.assertOpen(PROPOSAL_SUBMISSION); records an interaction
+%   requestClarifications() Submitted -> PendingClarifications, sets two flags
+%                         (clarification_requires_field_changes / _requires_comment, V2)
+%   accept() / reject() . only from Submitted; accept stamps decided_at/by, assigns the number,
+%                         and closes candidatures if the proposal is pre-assigned
+%   removeProposal() .... owner only, only from Submitted or PendingClarifications -> Removed
+%   assignProposalNumber() max+1 per edition; unique index uq_proposal_number_per_edition (V11)
+%   ProposalStatus.java (common/proposal/model/entity), ProposalInteractionType.java (same folder)
+% FOUND DIFFERENT FROM THE DOC: proposals.md draws a status NeedsClarification in the lifecycle.
+%   The enum has it, but no non-test code ever sets it. The only clarification state used is
+%   PendingClarifications. The text does not mention NeedsClarification.
+% FROM THE DOC ONLY (not re-read in code): revert-acceptance details (blocked while an attribution is
+%   active, candidatures dropped, number released), proposal import, internal notes, coordination
+%   info audience (ProposalServiceImpl#canViewCoordinationInfo). Run the fact-checker on these.
+% CUT: advisor/co-advisor selection modes (a form detail), student ranking (Section 5.4), exports,
+%   the company proposals browse (Section 5.3).
 
-\todo{Write.}
+Proposals are internship projects and dissertation themes, submitted by professors or by company
+employees and decided by the coordinators of the edition. Section~\ref{sec:req_legacy} describes what
+the legacy platform already had for this: a coordinator can accept, reject or annotate a proposal,
+but the discussion and the revised version travel by mail. The main goal here was to make that
+exchange part of the platform, with a record of each step.
+
+\subsection{Statuses and Transitions}
+
+A proposal has six statuses, listed in Table~\ref{tab:proposal_status}. Every change between them is
+a method on the proposal service, which checks who is calling and the current status before it
+changes anything. A transition that is not allowed from the current status is refused, so there is no
+way to reach, for example, \texttt{Accepted} from a draft.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabularx}{\textwidth}{|l|X|}
+        \hline
+        \textbf{Status} & \textbf{Meaning and how it is reached} \\ \hline
+        Draft & Created by the submitter and not yet sent. Only a draft can be deleted. \\ \hline
+        Submitted & Sent to the coordinators of the edition for review. \\ \hline
+        PendingClarifications & A coordinator asked for changes or an answer, and the submitter has not replied. \\ \hline
+        Accepted & Approved by a coordinator. The proposal is now visible to students. \\ \hline
+        Rejected & Refused by a coordinator. \\ \hline
+        Removed & Withdrawn by the submitter while under review. \\ \hline
+    \end{tabularx}
+    \caption{Statuses of a proposal.}
+    \label{tab:proposal_status}
+\end{table}
+
+A coordinator can accept or reject only a proposal that is \texttt{Submitted}. The submitter can
+remove a proposal only while it is under review, that is, \texttt{Submitted} or
+\texttt{PendingClarifications}. Removing marks the proposal and keeps it, so its history is not lost.
+Submitting, and answering a clarification, are also subject to the proposal submission window of the
+edition when the dates are enforced (Section~\ref{sec:impl_editions}).
+
+\subsection{The Validation Feedback Loop}
+
+The loop starts when a coordinator reviews a submitted proposal and asks for clarifications instead
+of deciding. The request carries a message and two options: whether the submitter must change fields
+of the proposal, and whether the submitter must reply with a comment. The proposal moves to
+\texttt{PendingClarifications}. The submitter edits the proposal, answers, and submits it again, which
+returns it to \texttt{Submitted} and clears the two options. The coordinator can then decide or ask
+again, and the cycle can repeat as many times as needed.
+
+Each step is stored as an interaction, with its author, the old and the new status and the message.
+The interactions form a timeline that the submitter and the coordinators can read on the proposal.
+Notifications follow the same steps: the coordinators are told of a submission or an answer, and the
+submitter of a request or a decision. When one coordinator acts on a proposal, the review task is
+cleared for all the other coordinators, so a proposal is not reviewed twice.
+% The notifications are described in Section~\ref{sec:impl_communication}.
+
+Two other mechanisms support the review. The first is internal notes. Coordinators and
+subcoordinators can leave private notes on a proposal, each with an optional suggestion (accept,
+reject, or needs discussion), so that several coordinators can reach a decision. The submitter never
+sees them. The second is a free-text field for the coordination, written by the submitter, to give
+context for the decision that does not belong in the description that students read, for example an
+informal agreement with the company. Its audience is narrower than the audience of the proposal: only
+the submitter and the coordinators of the edition can read it, and not the advisor or the other
+employees of the organization, even though they can open the proposal. The rule is written in one
+place in the service, so that the interface and every response follow it.
+
+Finally, a proposal may name an advisor who is not the author, either a registered person or an
+external one. When such a proposal is submitted, the advisor receives a link by email, with a token,
+to confirm the role without logging in, so that external advisors can take part without an account.
+
+\subsection{Numbering, Reverting and Carrying Proposals Over}
+
+When a proposal is accepted, it receives a number that is unique inside its edition, the next free
+one. The coordinator can define a prefix for the edition, and the identifier shown to users combines
+both, for example \texttt{MEI2025/12}. The prefix is not copied into each proposal, so changing it
+updates every identifier. The uniqueness is guaranteed by the database with a unique index, and not
+only by the code that computes the next number. The identifier gives coordinators and students a
+short way to refer to a proposal.
+
+An acceptance has consequences, because from that moment students can rank the proposal. For this
+reason, a coordinator cannot simply change the status back. The platform offers an explicit
+reversion of an acceptance, to \texttt{Submitted} or directly to \texttt{Rejected}. It is refused
+while an attribution of the proposal is active, which the coordinator must cancel first. When it
+goes ahead, it removes the candidatures of the students, tidies the ranking of each student, notifies
+them, and releases the number of the proposal, so that a later acceptance receives the next free one.
+
+Proposals also move between editions, in two ways. A submitter can start a new proposal from a
+previous one, which pre-fills the form and then follows the normal workflow. A coordinator can also
+select proposals from another edition and invite their submitters to bring them over. If the
+submitter accepts, the copy is created already accepted, since a coordinator chose it, and it skips
+the advisor confirmation. In both cases the copy keeps a link to the original for provenance only,
+and the status, the candidatures and any pre-assignment are not copied.
+
+In summary, the lifecycle is a small set of statuses and transitions, and its value is in the rules
+around it: who can act in each status, what is recorded, who is informed, and what has to be undone
+when a decision is reverted.
 
 \section{Organizations and External Stakeholders}
 \label{sec:impl_companies}
