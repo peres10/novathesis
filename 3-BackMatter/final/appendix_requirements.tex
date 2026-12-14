@@ -1,0 +1,446 @@
+\typeout{NT FILE appendix_requirements.tex}%
+
+\chapter{Functional and Non-Functional Requirements}
+\label{ann:fr_nfr_appendix}
+% WRITTEN 2026-12-10. Replaces 3-BackMatter/prep/appendix_fr_nfr.tex (the plan's catalogue, left
+% untouched) as Appendix A. Every plan requirement is kept, under a new hierarchical id (FR-11 ->
+% FR-1.1) so that more than nine per category fit; the "Plan" column gives the plan's id.
+%
+% SOURCES (all read on the develop branch of ../dissertation-app, commit 5a3228a21, 2026-12-10):
+%   .claude/docs/features/{proposals,editions,companies,admin,auth,email,notifications,news,
+%     platform-settings,user-management,audit-log}.md
+%   AI Docs/design/{student-participation,company-overhaul,admin-account,audit-log,call-for-proposals,
+%     edition-archive,edition-departments,proposal-import,masters-direct-attribution,
+%     internship-attribution-visibility,attribution-cancel-revert,multi-department-professors}/
+%   AI Docs/design/2026-06-27-direct-email-center-plan.md, 2026-07-07-email-notifications-preferences.md,
+%     2026-07-16-pre-assigned-student-attach.md
+% CHECKED IN THE CODE (the docs were not trusted on these):
+%   call_for_proposals/ ........ implemented on develop although its PLAN.md says "Planned"
+%   EditionPhase.java .......... presentation phases are dates only; no slot booking exists (FR-1.2, FR-2.5)
+%   CreateEditEditionPageModal . pages are Markdown (react-markdown), not WYSIWYG (FR-1.4)
+%   InternshipSeriationStrategy  min-ECTS gate set per run (RunSeriationRequest.minEcts), then
+%                                average desc, ECTS desc, student number (FR-3.3)
+%   SystemHealthResponse ....... database, migrations, audit queue, email mode, uptime; no alerts (NFR-REL-3)
+%   AdminExportController ...... users/editions/proposals/audit-logs .csv (FR-6.1)
+%   springdoc in the poms, /v3/api-docs permitted in SecurityConfig (NFR-INTER-3)
+%   docker-compose.prod.yml .... Caddy terminates TLS with automatic certificates (NFR-SEC-2)
+%   NFR-OPS (added 2026-12-10 at the author's request): app/Dockerfile (multi-stage, non-root user),
+%     app/docker-compose.prod.yml (3 services, restart unless-stopped, pg_isready healthcheck,
+%     json-file logs 10m x 5, named volumes), app/Caddyfile (TLS, zstd/gzip, 60MB body cap),
+%     app/scripts/deploy-prod.sh (zip, scp, compose up --build on atlas.di.fct.unl.pt),
+%     application.yml (flyway enabled at start), DOCS/Deployment/{DEPLOY_ATLAS_VM,SYNC_DB_FROM_ATLAS,
+%     UPGRADE_POSTGRES_18}.md, AI Docs/design/2026-07-02-zero-downtime-deploy-plan.md ("Design only
+%     (not implemented)") -> NFR-OPS-7 is D. Authorship: compose 5-1, Caddyfile 5-1, Dockerfile 6-3-2,
+%     DOCS/Deployment 10-1 (Peres first). NOT LISTED: .github/workflows/deploy-staging.yml and
+%     docker-compose.staging.yml -- decisions.md 2026-12-03: nothing was ever deployed to staging.
+%
+% SCOPE (git log --format=%an on develop, per path):
+%   This work: proposals/{proposal,participation,company,edition,email,news,call_for_proposals,
+%     admin,usermanagement,secretariat,settings} (Peres 47/34/16/7/9/5/4/11/19/2/4 commits).
+%   Shared (dagger): common/{auth,users,notification,email,audit,security} -- Peres, Preguica
+%     and Ribeiro all committed there.
+%   LEFT OUT because the supervisor wrote them (preguica, no or almost no commits by the author):
+%     proposals/clip/temas (12-0), proposals/curriculum (13-0, MEI major/minor), the programmes
+%     microsite (90-2), the tools microsite (218-0), the email outbox (common/email/outbox).
+%   LEFT OUT because they are the colleague's: everything in submissions/ (FR-7.3 points there).
+%
+% STATUS COUNTS (keep in step with the paragraph in Section 3.2.3):
+%   FR: the plan's 36, in 34 rows (FR-15+FR-52 and FR-27+FR-51 merged): P 10, C 21, D 2, O 1 rows
+%       (by requirement: P 11, C 22, D 2, O 1); plus 42 new (N) = 76.
+%   NFR: the plan's 28: P 11, C 17; plus 15 new (14 N, 1 D: NFR-OPS-7) = 43.
+
+This appendix lists the functional and non-functional requirements of the proposals platform
+described in this dissertation, as delivered. It starts from the catalogue of the dissertation
+plan, keeping each of its requirements (under a new identifier, with the original one in the
+\textit{Plan} column), and adds the requirements that appeared during development, following the
+same categories. The \textit{St.} (status) column records what happened to each requirement:
+
+\begin{itemize}
+    \item \textbf{P} (planned): implemented as specified in the plan;
+    \item \textbf{C} (changed): implemented, but with a scope or a solution different from the plan;
+    \item \textbf{N} (new): not in the plan, added during development;
+    \item \textbf{D} (dropped): not implemented;
+    \item \textbf{O} (other dissertation): covered by the submissions platform, described in the
+      dissertation of the other author of the platform.
+\end{itemize}
+
+Requirements marked with \textsuperscript{\dag} concern the foundation shared by the proposals
+and the submissions platforms (authentication, accounts, notifications, email and the audit log),
+which was built jointly and is therefore not exclusive to this work. Section~\ref{sec:req_evolution}
+discusses how the requirements changed.
+
+
+\section*{Functional Requirements}
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{xltabular}{\textwidth}{|p{1.25cm}|X|p{1.6cm}|c|}
+    \caption{Functional Requirements -- Edition and Configuration Management}
+    \label{tab:freq-edition-config} \\
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endhead
+    FR-1.1 & The system shall allow Edition Coordinators to create academic editions of one of two types (Bachelor's Internship or Master's Dissertation), with an academic year, a semester and the start and end dates of each phase (proposal submission, proposal validation, presentation scheduling, presentations, proposal sharing, choices and execution). & FR-11 & C \\ \hline
+    FR-1.2 & The system shall allow Edition Coordinators to define time slots for company proposal presentations, which companies can book. Only the presentation phase dates are recorded; there is no slot booking. & FR-12 & D \\ \hline
+    FR-1.3\textsuperscript{\dag} & The system shall allow Edition Coordinators to create and edit reusable email templates, global or specific to one edition, with variables (such as the recipient's name and the edition's name) replaced for each recipient. & FR-13 & P \\ \hline
+    FR-1.4 & The system shall allow Edition Coordinators to create and maintain edition-specific informational pages (FAQs, regulations, contacts, important dates), written in Markdown with a preview instead of the planned WYSIWYG editor, and readable by every participant of the edition. & FR-14 & C \\ \hline
+    FR-1.5 & The system shall allow Edition Coordinators to publish news, either platform-wide or within one edition, addressed to everyone or to one audience (students, professors or companies). & FR-15, FR-52 & P \\ \hline
+    FR-1.6 & The system shall record a main coordinator for each edition, set to its creator, who alone (or an administrator) may hand the role over to another professor. & --- & N \\ \hline
+    FR-1.7 & The system shall allow the phase dates of an edition to be enforced, per edition, so that proposal submission, the sharing of accepted proposals with students and the ranking of preferences are only possible within their windows; with enforcement off, the dates are informative. & --- & N \\ \hline
+    FR-1.8 & The system shall allow students to enroll themselves in an active edition, openly or with an enrolment password set by the coordinator, and shall allow coordinators to add students individually, from existing accounts or by importing a spreadsheet (previewed, with per-row errors, before anything is written). Students only reach an edition they are enrolled in. & --- & N \\ \hline
+    FR-1.9 & The system shall allow coordinators to remove students from an edition, requiring an explicit acknowledgement when the student has ranked proposals and refusing the removal when the student holds a live attribution. & --- & N \\ \hline
+    FR-1.10 & The system shall allow per-edition settings for the maximum number of preferences a student may rank (inheriting a platform default), the prefix of accepted-proposal identifiers, and the departments that run the edition (used to narrow the coordinator pickers). & --- & N \\ \hline
+    FR-1.11 & The system shall allow an edition to be archived, becoming read-only for everyone while remaining visible to those who could see it, and un-archived; an edition may only be deleted by an Administrator, once archived and empty. & --- & N \\ \hline
+\end{xltabular}
+}
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{xltabular}{\textwidth}{|p{1.25cm}|X|p{1.6cm}|c|}
+    \caption{Functional Requirements -- Proposal Submission and Validation}
+    \label{tab:freq-proposals} \\
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endhead
+    FR-2.1 & The system shall allow Professors and Company employees to draft and submit proposals with a title, type, description, objectives, work plan, prerequisites, keywords, benefits, location, selection process, an advisor and an optional co-advisor (each either a registered user or an external person). & FR-21 & C \\ \hline
+    FR-2.2 & The system shall allow Edition Coordinators to request clarifications on a proposal without rejecting it, notifying the submitter (by email and in-app) to edit and resubmit it. & FR-22 & P \\ \hline
+    FR-2.3 & The system shall allow Edition Coordinators to accept or reject proposals, individually or in bulk, with a comment. Conditional acceptance was not kept. & FR-23 & C \\ \hline
+    FR-2.4 & The system shall allow proposals to be reused across editions, either by the submitter starting a new proposal from a previous one, or by a coordinator inviting the submitter to import a proposal into another edition (the copy is created already accepted when the invitation is accepted). & FR-24 & C \\ \hline
+    FR-2.5 & The system shall allow Companies to indicate their intent to present their proposals and to book a presentation slot. & FR-25 & D \\ \hline
+    FR-2.6 & The system shall remind Companies of important deadlines. This is done through the reminder campaigns of the call for proposals (FR-5.1), sent by the coordinator. & FR-26 & C \\ \hline
+    FR-2.7 & The system shall ask a named advisor who is not the submitter (registered or external) to confirm or decline the role through a single-use link valid for 14 days, and shall show the confirmation status on the proposal. & --- & N \\ \hline
+    FR-2.8 & The system shall allow Edition Coordinators to revert the acceptance of a proposal, back to review or to rejected, refusing it while an attribution is active, withdrawing its candidatures and notifying the students and the submitter. & --- & N \\ \hline
+    FR-2.9 & The system shall allow Edition Coordinators to keep internal notes on a proposal that are not visible to the submitter. & --- & N \\ \hline
+    FR-2.10 & The system shall allow the submitter to add information addressed to the coordination, visible only to the submitter and to the edition's coordinators, and never to students or in exports. & --- & N \\ \hline
+    FR-2.11 & The system shall give each accepted proposal a sequential number within its edition, displayed with the edition's prefix as its identifier (for example, MEI2025/12). & --- & N \\ \hline
+    FR-2.12 & The system shall allow the submitter to declare a pre-agreed student on a proposal, which is then shown as reserved for that student and closed to other candidatures when accepted. & --- & N \\ \hline
+    FR-2.13 & The system shall allow every employee of an organization to view its proposals, and its responsibles and the named advisor to edit, submit and remove them before a decision; a registered co-advisor may view them. & --- & N \\ \hline
+    FR-2.14 & The system shall allow Edition Coordinators to change the advisor, co-advisor, dissertation type and scientific area of any proposal of their edition. & --- & N \\ \hline
+    FR-2.15 & The system shall allow Professors and Company employees to browse the accepted proposals of an edition, read-only. & --- & N \\ \hline
+\end{xltabular}
+}
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{xltabular}{\textwidth}{|p{1.25cm}|X|p{1.6cm}|c|}
+    \caption{Functional Requirements -- Student Participation, Seriation and Attribution}
+    \label{tab:freq-participation} \\
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endhead
+    FR-3.1 & The system shall allow enrolled Students, once the proposal sharing date is reached, to browse the accepted proposals of their edition and rank them by preference, up to the edition's limit, with an optional motivation per proposal. Proposals already attributed, or whose candidatures were closed, cannot be ranked. & FR-31 & C \\ \hline
+    FR-3.2 & The system shall allow Students to upload a CV and recommendation letters once, at profile level, reused across editions, and a motivation text or file per ranked proposal (PDF, DOC or DOCX, up to 15\,MB). & FR-32 & C \\ \hline
+    FR-3.3 & The system shall run a seriation for internship editions: students below a minimum of completed ECTS set by the coordinator, or without an academic record, are left unassigned, and the others, ordered by average grade, completed ECTS and student number, each take their highest-ranked proposal still available. Results are reviewed as a draft before publication, and a re-run keeps every published or confirmed attribution. & FR-33 & C \\ \hline
+    FR-3.4 & The system shall notify Students by email and in-app of enrolment decisions, the opening, approaching end and closing of the choices period, published results and confirmation requests. & FR-34 & P \\ \hline
+    FR-3.5 & The system shall show the proposal's side the candidates it needs to see: in Master's editions, the advisor sees the candidates and their documents and may order them; in internship editions, no candidate list is shown, and the CV, letters and motivation of a single student become visible only through a published or confirmed attribution, never with the student's grades. & FR-35 & C \\ \hline
+    FR-3.6 & The system shall allow the advisor or submitter of an accepted proposal to stop accepting new candidatures and to remove individual candidates, who are notified. & FR-36 & C \\ \hline
+    FR-3.7 & The system shall make a published attribution final only when the proposal's side and then the student accept it; either side rejecting frees the proposal and the student for a later run, and the coordinator may force either outcome. & --- & N \\ \hline
+    FR-3.8 & The system shall allow Edition Coordinators to cancel an attribution, even after both sides confirmed it, with a reason, returning the proposal to the pool and notifying the student, the proposal's side and the coordinators. & --- & N \\ \hline
+    FR-3.9 & The system shall, when an attribution is confirmed, reserve the proposal for the student, close its candidatures, withdraw the other candidates, and freeze the student's preferences in that edition. & --- & N \\ \hline
+    FR-3.10 & The system shall allow Edition Coordinators to import each student's completed ECTS and average grade for an edition from a spreadsheet (previewed, with per-row errors) and to export them, listing every enrolled student so that missing records are visible, and keeping records of students who have no account yet until they register. An import from CLIP is also available, relying on the userscript of the other dissertation. & --- & N \\ \hline
+    FR-3.11 & The system shall give Edition Coordinators an overview of every student's preferences in an edition, exportable as a spreadsheet for all students or for one. & --- & N \\ \hline
+    FR-3.12 & The system shall allow a coordinator to assign a reserved proposal directly to a registered student, and the advisor of a reserved proposal to attach the pre-agreed student and request the attribution, which the student then confirms. & --- & N \\ \hline
+    FR-3.13 & The system shall show in an edition's student list the proposal each student holds, allowing coordinators to filter attributed and unattributed students. & --- & N \\ \hline
+    FR-3.14 & The system shall give the Secretariat a read-only view of each edition's confirmed attributions (with the contacts of submitters and advisors), enrolled students and accepted proposals, exportable as PDF, CSV or Excel. & --- & N \\ \hline
+\end{xltabular}
+}
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{xltabular}{\textwidth}{|p{1.25cm}|X|p{1.6cm}|c|}
+    \caption{Functional Requirements -- Organization and User Management}
+    \label{tab:freq-users} \\
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endhead
+    FR-4.1 & The system shall allow Edition Coordinators to validate or reject new organizations. Organizations may already propose while pending validation, flagged as such in the review; the signature of legal protocols was not implemented. & FR-41 & C \\ \hline
+    FR-4.2 & The system shall record an organization's type (company, research institute, NGO, public organization or academic institution), head office and other workplaces, email domains and parent organization, and shall allow its responsibles to update its details. & FR-42 & C \\ \hline
+    FR-4.3 & The system shall allow employees to join an organization by a request approved by one of its responsibles (directly, when their email domain matches the organization's), and the responsibles (one or several) to manage its members; employees may leave or deactivate their account, and the last responsible cannot leave while others remain. & FR-43 & C \\ \hline
+    FR-4.4 & The system shall allow Coordinators and Administrators to act as another user for support, for at most 30 minutes, with every action taken recorded together with the identity of the impersonator. & FR-44 & C \\ \hline
+    FR-4.5\textsuperscript{\dag} & The system shall allow Coordinators and Administrators to create Professor, Secretariat and Company employee accounts; student accounts are created at their first Google sign-in or when a roster is imported. & FR-45 & C \\ \hline
+    FR-4.6 & The system shall allow coordinators to delegate the coordination of a specific edition to Professors (sub-coordinators), who administer that edition only, without an account-level coordinator role. & FR-46 & C \\ \hline
+    FR-4.7\textsuperscript{\dag} & The system shall register company employees through a wizard that finds the organization from their email domain, creating nothing on the organization's side until the email address is confirmed. & --- & N \\ \hline
+    FR-4.8 & The system shall allow the person registering an organization to nominate someone else as its responsible, who confirms through a link valid for seven days. & --- & N \\ \hline
+    FR-4.9 & The system shall support self-managed organizations, which have no responsible, are joined through their email domains, and whose join requests are decided by the coordinators. & --- & N \\ \hline
+    FR-4.10 & The system shall allow Coordinators and Administrators to create and manage organizations (details, domains, join requests) and to move an employee to another organization. & --- & N \\ \hline
+    FR-4.11\textsuperscript{\dag} & The system shall allow an account to hold several roles at once (for example, Secretariat and Professor) and to switch between them; only an Administrator may grant or revoke the Administrator role. & --- & N \\ \hline
+    FR-4.12 & The system shall keep departments as data managed by coordinators, and allow teaching staff from other departments to be given the Professor role, with their department, so that they can coordinate editions of programmes run jointly. & --- & N \\ \hline
+    FR-4.13 & The system shall show organization and employee cards whose public details are visible to every user, and whose contacts and internal details are visible only to staff. & --- & N \\ \hline
+    FR-4.14 & The system shall allow an account with no dependent data to be deleted, and otherwise deactivated. & --- & N \\ \hline
+\end{xltabular}
+}
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{xltabular}{\textwidth}{|p{1.25cm}|X|p{1.6cm}|c|}
+    \caption{Functional Requirements -- Communication and Notifications}
+    \label{tab:freq-communication} \\
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endhead
+    FR-5.1 & The system shall support a call for proposals per edition: the coordinator chooses the participating organizations and their contact (or the organization designates its own), edits the initial and reminder messages, sends a test and dispatches the call, may invite unregistered companies, and follows opens, clicks and proposals submitted per organization, with resending and an Excel export. The call is sent by the coordinator, not automatically when the edition opens. & FR-27, FR-51 & C \\ \hline
+    FR-5.2\textsuperscript{\dag} & The system shall send email in a way that minimizes the likelihood of it being flagged as spam (see NFR-EMAIL). & FR-53 & P \\ \hline
+    FR-5.3\textsuperscript{\dag} & The system shall notify users of relevant events both in-app, in real time, and by email. & FR-54 & P \\ \hline
+    FR-5.4 & The system shall allow Coordinators and Administrators to write rich-text emails to groups (such as all students, professors of a department, company employees, or everyone in an edition), to individual users and to external addresses, from templates, saved as drafts, sent at once or scheduled, and kept in a history. & FR-55 & C \\ \hline
+    FR-5.5 & The system shall allow coordinators to email the submitters and advisors of selected proposals, and the selected students of an edition (the latter also open to sub-coordinators, limited to their edition). & --- & N \\ \hline
+    FR-5.6 & The system shall allow each user to turn off the emails of each type of notification, and company employees to opt in to calls for proposals and out of announcements. & --- & N \\ \hline
+    FR-5.7 & The system shall send date-driven notifications from the edition's dates (choices open, closing soon and closed, and a reminder to the coordinators on the seriation day), each once per edition. & --- & N \\ \hline
+    FR-5.8 & The system shall include the edition's name in the title and email subject of every notification that concerns an edition. & --- & N \\ \hline
+\end{xltabular}
+}
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{xltabular}{\textwidth}{|p{1.25cm}|X|p{1.6cm}|c|}
+    \caption{Functional Requirements -- Reporting, Export and Audit}
+    \label{tab:freq-reporting} \\
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endhead
+    FR-6.1 & The system shall allow the export of an edition's proposals (PDF or CSV, choosing the fields), students' preferences, grades and ECTS, the call for proposals log and the confirmed attributions (Excel), and, for Administrators, of users, editions, proposals and the audit log (CSV). JSON is used only for a user's export of their own data. & FR-61 & C \\ \hline
+    FR-6.2\textsuperscript{\dag} & The system shall keep an audit log of security- and data-relevant actions, with the actor, role, outcome, time and origin of each, searchable by Coordinators and Administrators. & FR-62 & P \\ \hline
+    FR-6.3 & The system shall keep a timeline of every interaction on a proposal (submissions, clarification requests and answers, decisions, messages), visible to its submitter and coordinators. & FR-63 & P \\ \hline
+\end{xltabular}
+}
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{xltabular}{\textwidth}{|p{1.25cm}|X|p{1.6cm}|c|}
+    \caption{Functional Requirements -- Master's Dissertation Support}
+    \label{tab:freq-masters} \\
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endhead
+    FR-7.1 & The system shall distinguish, in Master's proposals, between scientific dissertations and engineering projects. & FR-71 & P \\ \hline
+    FR-7.2 & The system shall allow Professors to propose dissertation themes and manage the proposals they submitted, advise or co-advise, and the students assigned to them. & FR-72 & P \\ \hline
+    FR-7.3 & The system shall track dissertation progress through milestones up to submission and defence. This belongs to the submissions platform, described in the other dissertation. & FR-73 & O \\ \hline
+    FR-7.4 & The system shall support Master's editions that work like internship editions up to the ranking of preferences, but with direct attribution: the advisor offers the proposal to one of its candidates, the student accepts or rejects, a student may hold several offers at once, and accepting one withdraws the others. & FR-74 & C \\ \hline
+    FR-7.5 & The system shall allow the advisor of a dissertation proposal to order the candidates who applied to it. & --- & N \\ \hline
+\end{xltabular}
+}
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{xltabular}{\textwidth}{|p{1.25cm}|X|p{1.6cm}|c|}
+    \caption{Functional Requirements -- Administration and Data Protection}
+    \label{tab:freq-admin} \\
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endhead
+    FR-8.1 & The system shall provide an Administrator role that can do everything a Coordinator does and, additionally, manage the platform itself. & --- & N \\ \hline
+    FR-8.2 & The system shall allow Administrators to reset passwords, unlock accounts and resend verification emails, and to anonymize an account (instead of deleting it) in answer to an erasure request. & --- & N \\ \hline
+    FR-8.3 & The system shall allow Administrators to change runtime settings (email sending mode, retention periods, data protection contacts) and to publish a site banner shown before login. & --- & N \\ \hline
+    FR-8.4 & The system shall back up the database daily and on demand, and give Administrators a health view of the system and a log of the emails sent. & --- & N \\ \hline
+    FR-8.5 & The system shall purge audit entries older than a retention period, archiving them to a file first, and clean up expired tokens, old email logs and accounts never verified. & --- & N \\ \hline
+    FR-8.6 & The system shall publish privacy, cookie and terms pages, record each user's acknowledgement and optional consent, and allow users to download their own data and to request its erasure. & --- & N \\ \hline
+\end{xltabular}
+}
+
+\section*{Non-Functional Requirements}
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{xltabular}{\textwidth}{|p{2.15cm}|X|p{1.6cm}|c|}
+    \caption{Non-Functional Requirements -- Security}
+    \label{tab:nfreq-security} \\
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endhead
+    NFR-SEC-1\textsuperscript{\dag} & Each user shall only access the data they are authorized to see. This is enforced in the application, on the server, by a role check and, for edition-scoped actions, a check that the user coordinates that edition, since Row-Level Security in the database was abandoned with the Backend-as-a-Service. & NFR-SEC-1 & C \\ \hline
+    NFR-SEC-2\textsuperscript{\dag} & All data in transit shall be encrypted with HTTPS/TLS, with certificates obtained and renewed automatically by the reverse proxy. & NFR-SEC-2 & P \\ \hline
+    NFR-SEC-3\textsuperscript{\dag} & Passwords (and edition enrolment passwords) shall be stored only as BCrypt hashes, and institutional accounts shall sign in with Google, storing no password at all. & NFR-SEC-3 & C \\ \hline
+    NFR-SEC-4\textsuperscript{\dag} & Access shall be role-based, with an account able to hold several roles and with coordination granted per edition. & NFR-SEC-4 & C \\ \hline
+    NFR-SEC-5\textsuperscript{\dag} & Authentication shall resist brute force through per-address rate limits on its endpoints and a temporary lockout after repeated wrong passwords, and sessions shall use short-lived, revocable tokens. & --- & N \\ \hline
+    NFR-SEC-6 & Uploaded documents shall be restricted by type and size, checked by content, and downloaded only as attachments. & --- & N \\ \hline
+\end{xltabular}
+}
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{xltabular}{\textwidth}{|p{2.15cm}|X|p{1.6cm}|c|}
+    \caption{Non-Functional Requirements -- Auditability and Compliance}
+    \label{tab:nfreq-audit} \\
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endhead
+    NFR-AUD-1\textsuperscript{\dag} & Critical actions shall be recorded in an audit log with timestamps and user attribution, written after the action commits so that a failure to log never undoes it. The log is append-only for users, but not tamper-evident. & NFR-AUD-1 & C \\ \hline
+    NFR-AUD-2\textsuperscript{\dag} & Audit entries shall be kept for a configurable period (365 days by default) and archived to a file before being purged. & NFR-AUD-2 & C \\ \hline
+    NFR-AUD-3 & Every exchange on a proposal shall remain recorded in its interaction timeline. & NFR-AUD-3 & P \\ \hline
+    NFR-AUD-4 & Impersonation shall be recorded when it starts and ends, and every action taken during it shall carry the identity of the impersonator. & NFR-AUD-4 & P \\ \hline
+\end{xltabular}
+}
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{xltabular}{\textwidth}{|p{2.15cm}|X|p{1.6cm}|c|}
+    \caption{Non-Functional Requirements -- Reliability and Availability}
+    \label{tab:nfreq-reliability} \\
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endhead
+    NFR-REL-1\textsuperscript{\dag} & Time-sensitive notifications shall reach their recipients reliably (see NFR-EMAIL). & NFR-REL-1 & P \\ \hline
+    NFR-REL-2 & The database shall be backed up automatically every day, keeping the last 14 days. Off-site replication was not implemented. & NFR-REL-2 & C \\ \hline
+    NFR-REL-3 & Administrators shall be able to check the state of the system (database, applied migrations, audit queue, email mode, uptime). Automated alerts were not implemented. & NFR-REL-3 & C \\ \hline
+\end{xltabular}
+}
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{xltabular}{\textwidth}{|p{2.15cm}|X|p{1.6cm}|c|}
+    \caption{Non-Functional Requirements -- Performance and Scalability}
+    \label{tab:nfreq-performance} \\
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endhead
+    NFR-PERF-1 & User-facing pages shall load within 3 seconds under normal load (evaluated in Chapter~7). & NFR-PERF-1 & P \\ \hline
+    NFR-PERF-2\textsuperscript{\dag} & Notifications shall be delivered in real time, through server-sent events, without refreshing the page. Real-time updates of whole dashboards were not implemented. & NFR-PERF-2 & C \\ \hline
+    NFR-PERF-3 & API endpoints shall respond within 500\,ms for 95\% of requests and within 2 seconds for 99\% under typical load (evaluated in Chapter~7). & NFR-PERF-3 & P \\ \hline
+    NFR-PERF-4\textsuperscript{\dag} & Rate limiting shall protect the platform from abuse. It is applied to the authentication endpoints (NFR-SEC-5), not to the whole API. & NFR-PERF-4 & C \\ \hline
+\end{xltabular}
+}
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{xltabular}{\textwidth}{|p{2.15cm}|X|p{1.6cm}|c|}
+    \caption{Non-Functional Requirements -- Usability and Accessibility}
+    \label{tab:nfreq-usability} \\
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endhead
+    NFR-USAB-1 & The interface shall be responsive, usable on desktop and mobile screens. & NFR-USAB-1 & P \\ \hline
+    NFR-USAB-2 & Interactive elements shall give clear visual feedback (hover, focus and loading states), enabling users to understand the current state of the application. & NFR-USAB-2 & P \\ \hline
+    NFR-USAB-3 & The main workflows (registration, proposal submission, ranking) shall be completable without training, with inline guidance and clear error messages. & NFR-USAB-3 & P \\ \hline
+    NFR-USAB-4\textsuperscript{\dag} & The interface and the emails shall be available in Portuguese and English, following each user's preferred language. & --- & N \\ \hline
+\end{xltabular}
+}
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{xltabular}{\textwidth}{|p{2.15cm}|X|p{1.6cm}|c|}
+    \caption{Non-Functional Requirements -- Interoperability and Data Exchange}
+    \label{tab:nfreq-interop} \\
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endhead
+    NFR-INTER-1 & Bulk imports (enrolments, grades and ECTS) shall accept CSV and Excel files and be validated and previewed, with errors per row, before anything is written, instead of being rolled back after. & NFR-INTER-1 & C \\ \hline
+    NFR-INTER-2 & Reporting data shall be exportable in standard formats (CSV, Excel, PDF). & NFR-INTER-2 & C \\ \hline
+    NFR-INTER-3\textsuperscript{\dag} & The REST API shall be documented (OpenAPI). No read-only access for external institutional systems was implemented. & NFR-INTER-3 & C \\ \hline
+\end{xltabular}
+}
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{xltabular}{\textwidth}{|p{2.15cm}|X|p{1.6cm}|c|}
+    \caption{Non-Functional Requirements -- Maintainability and Extensibility}
+    \label{tab:nfreq-maint} \\
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endhead
+    NFR-MAINT-1\textsuperscript{\dag} & The system shall be modular and layered, with a shared foundation module on which the proposals and the submissions platforms are built as separate modules, each of which can be switched off by a feature flag. & NFR-MAINT-1 & C \\ \hline
+    NFR-MAINT-2\textsuperscript{\dag} & The code shall be documented, through feature and design documents and the generated API documentation. & NFR-MAINT-2 & P \\ \hline
+    NFR-MAINT-3\textsuperscript{\dag} & Development shall use Git, with branch-based workflows and meaningful commit messages. & NFR-MAINT-3 & P \\ \hline
+    NFR-MAINT-4\textsuperscript{\dag} & Configuration shall be externalized in environment variables and configuration files, with a subset editable at runtime by Administrators. & NFR-MAINT-4 & C \\ \hline
+    NFR-MAINT-5\textsuperscript{\dag} & Database schema changes shall be applied through versioned migrations. & --- & N \\ \hline
+    NFR-MAINT-6\textsuperscript{\dag} & Behaviour shall be covered by automated tests in the backend and the frontend. & --- & N \\ \hline
+\end{xltabular}
+}
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{xltabular}{\textwidth}{|p{2.15cm}|X|p{1.6cm}|c|}
+    \caption{Non-Functional Requirements -- Email Deliverability}
+    \label{tab:nfreq-email-deliver} \\
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endhead
+    NFR-EMAIL-1\textsuperscript{\dag} & Outbound email shall be sent through the Gmail API from an institutional account, under a fixed sender name. & NFR-EMAIL-1 & C \\ \hline
+    NFR-EMAIL-2\textsuperscript{\dag} & Email shall be sent through a professional provider, with a log of the emails sent available to Administrators. & NFR-EMAIL-2 & C \\ \hline
+    NFR-EMAIL-3\textsuperscript{\dag} & Emails shall be testable before reaching real recipients, through a sending mode that only logs them and a test mode that only delivers to professors, and through test sends of the call for proposals. & NFR-EMAIL-3 & C \\ \hline
+\end{xltabular}
+}
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{xltabular}{\textwidth}{|p{2.15cm}|X|p{1.6cm}|c|}
+    \caption{Non-Functional Requirements -- Deployment and Operations}
+    \label{tab:nfreq-deploy} \\
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endhead
+    NFR-OPS-1 & The platform shall run in Docker containers on the department's virtual machine (ATLAS), as three services defined in a Compose file: the application, the PostgreSQL database and a Caddy reverse proxy, which terminates HTTPS, compresses responses and limits the size of requests. Every service restarts automatically. & --- & N \\ \hline
+    NFR-OPS-2 & The application shall be built as a single image, in stages, in which the compiled frontend is served by the backend, so that one artifact holds the whole platform. The container runs as an unprivileged user. & --- & N \\ \hline
+    NFR-OPS-3 & The application shall only start once the database reports itself ready, and the logs of every container shall be rotated (five files of 10\,MB) so that they cannot fill the disk. & --- & N \\ \hline
+    NFR-OPS-4 & Persistent data (the database, uploaded documents, backups and archived audit logs) shall live in named volumes that survive every redeployment, and secrets shall be kept only in the server's environment file, which is never part of a deployment. & --- & N \\ \hline
+    NFR-OPS-5 & A new version shall be deployed with a single script that packages the code, transfers it to the virtual machine and rebuilds and restarts the containers, with the database schema migrated when the application starts. & --- & N \\ \hline
+    NFR-OPS-6 & Operations shall be documented in runbooks: first installation and updates of the virtual machine, safe restarts, copying the production database to a local environment, upgrading PostgreSQL, and signing in while Google sign-in is unavailable. & --- & N \\ \hline
+    NFR-OPS-7 & A new version shall be deployable without interrupting the service. This was designed but not implemented: the application is unavailable while a deployment rebuilds it. & --- & D \\ \hline
+\end{xltabular}
+}
+
+{\small
+\renewcommand{\arraystretch}{1.3}
+\begin{xltabular}{\textwidth}{|p{2.15cm}|X|p{1.6cm}|c|}
+    \caption{Non-Functional Requirements -- Privacy and Data Protection}
+    \label{tab:nfreq-privacy} \\
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{ID} & \textbf{Description} & \textbf{Plan} & \textbf{St.} \\ \hline
+    \endhead
+    NFR-PRIV-1 & Personal data shall be handled in accordance with the GDPR: each user can see what was acknowledged, withdraw optional consent, export their own data and request its erasure, which is carried out by anonymization. & --- & N \\ \hline
+    NFR-PRIV-2 & Personal data shall not be kept longer than needed, through configurable retention periods for audit entries, email logs, expired tokens and unverified accounts. & --- & N \\ \hline
+    NFR-PRIV-3 & Each user shall see only the data their role requires (for example, companies never see students' grades, and students never see the information addressed to the coordination). & --- & N \\ \hline
+\end{xltabular}
+}

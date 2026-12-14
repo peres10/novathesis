@@ -1,0 +1,664 @@
+%!TEX root = ../../template.tex
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% final/chapter2.tex -- State of the Art
+%%
+%% BUDGET: ~9 pages (revised 2026-12-03 for a ~60-page thesis).
+%% REUSE:  2-MainMatter/prep/chap2.tex (491 lines; sections start at lines
+%%         42 / 129 / 227 / 315 / 394)
+%%
+%% REVISED 2026-12-03 (trim + voice). The previous version is kept at
+%% revisions/2026-12-03/chapter2.before.tex. What changed, chapter-wide:
+%%   - The related-systems section (old 2.1) was DROPPED by the author, so the chapter is now
+%%     titled "State of the Art" and the sections are renumbered (backend is now 2.1).
+%%   - STRUCTURE (author's request): in each section the technologies come first, inside one
+%%     subsection with a \subsubsection per technology, and the subsections that discuss the
+%%     choice come after them.
+%%   - SUPABASE WAS NEVER USED IN THE PLATFORM. `git log develop -S supabase` finds nothing,
+%%     and the repository starts on 2026-03-04 without it. Every sentence claiming that the
+%%     project "used both paradigms in turn", that PostgreSQL was used "initially through
+%%     Supabase", or that Chapter 6 describes a Supabase -> Spring Boot transition was removed
+%%     (the case study was cut from Chapter 6 on the same day). Supabase stays as an
+%%     alternative that was considered.
+%%   - LOVABLE: the author confirmed (2026-12-03) that a small first mock-up was made with
+%%     Lovable, after which the agentic assistants were used for the rest of the application.
+%%     The prompt-to-application tools are shortened accordingly.
+%%   - NO STAGING DEPLOYMENT: deploy-staging.yml and docker-compose.staging.yml exist, but
+%%     nothing was deployed there. Development is local, then deployed to the ATLAS VM by
+%%     transferring the project and running Docker Compose (DOCS/Deployment/DEPLOY_ATLAS_VM.md).
+%%   - Redux removed (author: not needed in the state of the art), together with the
+%%     server-state paragraph that was built around it.
+%%   - No "scientific vs engineering" contrast (decisions.md, 2026-12-03).
+%% VOICE: revised 2026-12-03 with /revise-voice.
+%% REVISED 2026-12-07 (previous version: revisions/2026-12-07/chapter2.before.tex): persistence
+%%   and prompt-to-app tables removed; §2.5's five \subsection* merged into prose; §2.4.3 given
+%%   five verified studies; one sentence on why comparable systems are not reviewed; ATLAS named;
+%%   \refs into Chapters 3, 4, 5 and 6 restored. Prints at ~13 pages (7-19), still over the
+%%   9-page budget, mainly because of the four remaining tables.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\typeout{NT FILE final/chapter2.tex}%
+
+\chapter{State of the Art}
+\label{cha:state_of_the_art}
+
+\prependtographicspath{{5-Figures/Covers/}}
+
+% epigraph configuration
+\epigraphfontsize{\small\itshape}
+\setlength\epigraphwidth{12.5cm}
+\setlength\epigraphrule{0pt}
+
+% CHAPTER INTRODUCTION
+% SOURCE: prep/chap2.tex lines 13-41, retensed and rebalanced.
+% CHANGES:
+%   - the plan presents "vibe coding" as the defining paradigm of AI-assisted development;
+%     Section 2.4 replaces that with three categories, so the term appears once, as a name
+%     others use;
+%   - `devto-vibe-coding-2025' is kept on the trade-offs sentence: it exists in the
+%     bibliography (written "@online{ key," with a space);
+%   - roadmap paragraph without the dropped related-systems section.
+%   - (2026-12-07) one sentence saying comparable systems are not reviewed and why, as
+%     decisions.md (20216-12-03) asked; the platform is named ATLAS (decisions.md).
+
+This chapter examines the technologies and software engineering practices relevant to building a
+modern platform for the \gls{DI} at \glsxtrshort{NOVA} \gls{FCT}. Its purpose is to establish the
+ground on which the choices described in the rest of the document were made, in response to the
+limitations of the legacy system identified in Section~\ref{sec:intro_problem_statement} (processes supported only for
+the undergraduate internships, communication that is manual and difficult to verify, and a
+technological base that is costly to extend). Comparable platforms used by other institutions are
+not reviewed here, since the requirements of ATLAS come from the department's own processes and
+from the legacy system it replaces, which Chapter~\ref{cha:requirements} analyses in detail.
+
+Modern web application stacks offer a wide range of choices at each layer. On the backend, the
+decision lies between fully managed \gls{BaaS} platforms~\cite{lertaul-2014-ebaas,
+dbapi-2025-baas-platform} and custom backends that give fine-grained control over domain logic,
+performance and governance, while the persistence model underneath determines which guarantees the
+data carries. On the frontend, component-based frameworks combined with \glsxtrshortpl{API} over
+HTTP allow a decoupled client and an iterative delivery of features, and each of these layers is
+examined here against the requirements of this particular system.
+
+Additionally, a fourth topic is less conventional but equally important for this work, namely the
+way the software was written. Development assisted by \glspl{LLM}, in the form popularly described
+as \textit{vibe coding}~\cite{figma-vibecoding-2025}, changed substantially over the period of this
+project, promising faster delivery and less boilerplate while raising new questions about
+maintainability, security and auditability~\cite{devto-vibe-coding-2025}. Since Chapter~\ref{cha:ai_assisted} examines
+that method as one of the contributions of this dissertation, this chapter also describes which
+tools exist and how much of what is claimed about them is established.
+
+The chapter is organized as follows: Section~\ref{sec:sota_backend} compares backend
+architectures, Section~\ref{sec:sota_persistence} the persistence models suitable for
+institutional data, and Section~\ref{sec:sota_frontend} the frontend frameworks and the interface
+concerns that follow from them. Finally, Section~\ref{sec:sota_vibe_coding} surveys
+\glsxtrshort{AI}-assisted development and Section~\ref{sec:sota_summary} records the resulting
+technology stack, together with the reason for each choice.
+
+\section{Backend Architectures: \glsxtrshort{BaaS} versus Custom Backends}
+\label{sec:sota_backend}
+% BUDGET: 1.5 pages. SOURCE: prep/chap2.tex line 42 onwards, reused with these changes:
+%   1. retensed, since the outcome is now known;
+%   2. the comparison is kept NEUTRAL and points forward to Section 2.5 for the choice;
+%   3. the subsection on WHERE THE BUSINESS RULES LIVE, which is the distinction that decided
+%      this project, plus a matching row in the table;
+%   4. Hibernate Envers is described as something the ecosystem offers, NOT as what was
+%      adopted: the platform has its own audit_log (common/audit), see 5.7.
+%   5. (2026-12-03) the three technologies are grouped under one subsection; the claim that the
+%      project used Supabase and then moved away from it was removed (Supabase was never used).
+% The RLS sentence deliberately plants the marker that 4.4 later picks up.
+
+The choice of backend architecture directly influences development speed, scalability, operational
+complexity and the ability to encode complex business rules (such as student seriation and
+multirole access control). Two main paradigms were considered for this project: \glsxtrlong{BaaS}
+solutions, which offer ready-made infrastructure and managed services, and custom backends built
+with mature frameworks (such as Spring Boot and Express.js), which provide full control over domain
+modeling, integration and deployment~\cite{lertaul-2014-ebaas, dbapi-2025-baas-platform}. The
+first paradigm optimizes for a rapid time-to-market by abstracting away server provisioning,
+database management and authentication~\cite{dbapi-2025-baas-platform}. The second paradigm is
+particularly relevant for institutional applications, which must satisfy compliance requirements,
+remain maintainable over a long period and integrate with existing academic processes.
+
+\subsection{Backend Technologies}
+
+\subsubsection{Supabase}
+
+Supabase is an open-source \glsxtrshort{BaaS} stack built on PostgreSQL, which exposes automatically
+generated REST \glsxtrshortpl{API} through PostgREST~\cite{supabase-rest-api-overview}, reducing the
+effort of implementing \glsxtrshort{CRUD} operations. It provides an integrated suite of tools
+(database, authentication, storage and real-time capabilities) over a relational data model that is
+compatible with established \glsxtrshort{SQL} tooling~\cite{supabase-2019}. Its authentication
+system supports registration, password-based login, magic links and role-based access
+control~\cite{supabase-auth-overview}, while \gls{RLS} policies allow authorization rules to be
+defined directly in the database, close to the data, so that a misconfigured \glsxtrshort{API}
+client cannot bypass them~\cite{supabase-rls}. Since this protection belongs to the platform,
+Section~\ref{sec:design_security} describes what takes its place in a custom backend, where the database is no longer the
+enforcement point.
+For logic beyond \glsxtrshort{CRUD} operations, such as orchestrating notifications or computing a
+seriation, Supabase offers serverless Edge Functions, typically written in TypeScript, which run in
+a managed environment close to the users~\cite{supabase-edge-functions}.
+
+\subsubsection{Spring Boot}
+
+Spring Boot is a widely adopted framework for building production-grade Java or Kotlin backends,
+especially suitable for domain-driven systems that require strict typing, layered architectures and
+extensive integration capabilities. Its configuration model and ecosystem (including Spring Data,
+Spring Security and Spring Cloud) allow applications to be structured into controllers, services
+and repositories, favouring a clear separation of concerns~\cite{springboot-docs-3x}. For academic
+workflows with ranking algorithms, eligibility rules and decisions that have to be justified
+afterwards, the type safety and testability of Spring Boot are an advantage. Additionally, its
+ecosystem offers auditing mechanisms (such as Hibernate Envers, which versions entity changes
+automatically~\cite{springboot-docs-3x, hibernate-envers-43}), although an application can also
+record its own audit trail at the level of user actions, which is the approach this platform took.
+
+\subsubsection{Node.js and Express}
+
+Express.js is a minimalist web framework for Node.js, offering a lightweight foundation for building
+HTTP \glsxtrshortpl{API} in JavaScript or TypeScript~\cite{express-js}, whose event-driven,
+non-blocking \glsxtrshort{I/O} model allows a single process to handle many concurrent connections,
+making it well suited for notification-heavy workloads~\cite{node-js}. Its ecosystem includes
+libraries for templated email (such as Handlebars or \glsxtrshort{EJS}, used to render dynamic
+\glsxtrshort{HTML} bodies~\cite{handlebars-js, ejs-js}) which, combined with task schedulers or
+message queues~\cite{node-js}, address one of the gaps identified in
+Section~\ref{sec:intro_problem_statement}, namely the manual email workflows of the legacy system.
+
+\subsection{Where the Business Rules Live}
+
+The three options differ in development speed and in typing, but for this project the most
+important difference lies in where the rules of the domain are placed. Deciding whether a student is
+eligible for an edition, ordering candidates by merit, assigning them to proposals and keeping that
+decision reproducible are multi-step operations, which read and write several related tables and
+must behave identically every time they run. In a \glsxtrshort{BaaS} architecture, such logic is
+divided between database policies, which express authorization, and serverless functions, which
+express process but sit outside the type system and the transactions of the rest of the
+application. However, in a layered custom backend the same logic becomes a service, written once,
+in one language, under one transaction and testable in isolation, which for a system centred on
+processes such as the assignment of students outweighs the boilerplate that a managed platform
+saves.
+
+In conclusion, Supabase offers a managed environment well suited to rapid prototyping, while Spring
+Boot and Express.js provide greater control over domain logic and integration, at the cost of more
+boilerplate and operational responsibility. Table~\ref{tab:backend_framework_comparison} summarizes
+the comparison, and Section~\ref{sec:sota_summary} states which option was adopted.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Feature} & \textbf{Supabase (BaaS)} & \textbf{Spring Boot} & \textbf{Node.js (Express)} \\ \hline
+        \textbf{Architectural Pattern} & Managed Infrastructure & Layered / Monolithic & Middleware-based \\ \hline
+        \textbf{Development Velocity} & Accelerated (Managed) & Moderate (Boilerplate) & High (Minimalist) \\ \hline
+        \textbf{Domain Control} & Ecosystem-dependent & High (Type-safe) & High (Flexible) \\ \hline
+        \textbf{Business Logic} & Database policies and edge functions & Service layer & Middleware and services \\ \hline
+        \textbf{Integrations} & Webhooks \& Extensions & Extensive / Enterprise & Package-rich (NPM) \\ \hline
+        \textbf{Security Model} & Row-Level Security (RLS) & Spring Security (OIDC/JWT) & Custom Middleware \\ \hline
+    \end{tabularx}
+    \caption{Comparison of Backend Frameworks and Platforms}
+    \label{tab:backend_framework_comparison}
+\end{table}
+
+\section{Data Persistence for Institutional Data}
+\label{sec:sota_persistence}
+% BUDGET: 1 page. SOURCE: prep/chap2.tex line 129 onwards, CUT ROUGHLY IN HALF, then
+%   shortened again on 2026-12-03 (Schema Evolution and Structured Data reduced to one
+%   paragraph each, as the author asked).
+% WHAT WAS CUT: the plan's two referential-integrity bullets (merged into one); the general
+%   SQL/NoSQL tutorial material; (2026-12-03) the sentence saying the relational model
+%   "survived the move away from BaaS" (there was no such move); "signed protocols" from the
+%   list of documents (protocols are not implemented, see §1.3's comment block).
+% WHAT WAS KEPT: referential integrity with its concrete example, complex querying, and the
+%   consistency argument about seriation.
+% WHAT WAS ADDED: SCHEMA EVOLUTION (~70 migrations, applied to databases holding data) and
+%   STRUCTURED DATA VERSUS DOCUMENTS (where binary artifacts live).
+% ALSO FIXED: in the plan the table's \label came BEFORE its \caption.
+% (2026-12-07) THE COMPARISON TABLE WAS REMOVED to bring the chapter toward its page budget;
+%   its content (schema, consistency, integrity, scaling) is already in the prose, and the
+%   closing paragraph now carries the trade-off in one sentence.
+
+The selection of a data persistence model is a fundamental architectural decision, defining how the
+system ensures data integrity, scalability and retrieval efficiency~\cite{ali-2019-sql-nosql-bigdata}.
+Relational databases typically prioritize integrity and consistency through \gls{ACID}
+compliance~\cite{datacamp-acid-2025}, while non-relational systems often follow the \gls{BASE}
+model, trading immediate consistency for horizontal scalability and schema
+flexibility~\cite{aws-acid-vs-base-2026}. This section evaluates both against the needs of
+internship and dissertation management, a domain with multiple stakeholders and lifecycle workflows
+of several stages.
+
+\subsection{Persistence Models}
+
+\subsubsection{The Relational Model (\glsxtrshort{SQL})}
+
+Relational databases structure data into tables with predefined schemas, using foreign keys to
+establish strict relationships between entities~\cite{ibm-db2-foreignkey-121}. The resulting
+referential integrity is the property this domain depends on most, since an application must link
+to an existing student and to a valid proposal, a deleted company must not leave active proposals
+behind, and a student cannot be assigned to a project that does not exist. Primary and foreign key
+constraints enforce these rules, preventing orphaned records (child records that reference a parent which no longer
+exists)~\cite{referential-integrity-1990} at the level of the data. Additionally, the platform
+depends on queries across several entities (such as listing the proposals of an edition filtered by
+the validation status of the company that submitted them), which relational engines express in a
+single query over multiple relationships~\cite{microsoft-sql-joins-2025}. PostgreSQL, in particular,
+also supports data types such as \glsxtrshort{JSON}/\glsxtrshort{JSONB}, arrays and enumerated
+types~\cite{postgres-jsonb-docs, postgresql-json-18}, allowing a small amount of semi-structured
+data to coexist with a strict relational schema.
+
+\subsubsection{The Non-Relational Model (\glsxtrshort{NoSQL})}
+
+\glsxtrshort{NoSQL} databases, such as document stores (MongoDB) or key-value systems (Redis), offer
+schema flexibility and horizontal scalability, often at the cost of immediate
+consistency~\cite{ali-2019-sql-nosql-bigdata}. However, the academic domain is highly structured,
+with entities whose attributes are well defined and change rarely, and its workload is bounded by
+the number of students, companies and editions of a single department, a scale that a single
+relational instance handles comfortably. Consistency is the decisive argument, since in the
+seriation several students compete for a limited number of places, and eventual consistency admits
+race conditions (such as assigning a student to a proposal whose last place has just been taken)
+that a process producing an official decision cannot tolerate.
+
+\subsection{Schema Evolution}
+
+Institutional data also outlives any particular version of the software that manages it, since the
+records of past editions must remain readable while the platform keeps being extended (this
+platform accumulated about seventy schema changes during its development, applied to databases that
+already held data). Schemaless stores are often presented as avoiding migrations, although in
+practice they move the problem into the application, which has to handle several shapes of the same
+record. In contrast, a relational schema combined with a migration tool makes each change explicit,
+ordered and reviewable, an advantage for a system that is expected to be maintained by people who
+did not write it.
+\todo{Add a citation for schema-migration tooling (Flyway) --- no such entry exists in the bibliography yet.}
+
+\subsection{Structured Data and Documents}
+
+The relational choice also leaves open where the documents that accompany the records are stored
+(such as curricula, motivation letters and dissertation documents). Storing them as binary columns
+keeps everything under a single transaction and a single backup, at the cost of a database that
+grows with every upload. Keeping them in a filesystem or object store, with only their
+metadata in the database, keeps the database small at the cost of a consistency that the
+application has to maintain. Section~\ref{sec:design_crosscutting} describes the approach adopted here and the consequences it carries.
+
+In conclusion, the structured nature of the domain, the strict consistency required by the
+assignment process and a scale bounded by a single department favour a relational database for an
+internship and dissertation management platform. This choice gives up the horizontal scalability
+and schema flexibility of the non-relational stores (which this workload does not need) in
+exchange for integrity enforced by foreign keys, transactions with \glsxtrshort{ACID} guarantees
+and versioned migrations, which is why PostgreSQL was chosen as the primary data store of ATLAS.
+
+\section{Frontend Frameworks and User Experience}
+\label{sec:sota_frontend}
+% BUDGET: 1.5 pages. SOURCE: prep/chap2.tex line 227 onwards.
+% WHAT CHANGED:
+%   1. Retensed: the plan says React "may be selected"; it was.
+%   2. NEXT.JS DEMOTED: the platform is a Vite SPA served by the backend, and never used SSR or
+%      SSG. "Rendering Strategies" explains why.
+%   3. ADDED "Component Libraries and Styling" and "Internationalization and User-Authored
+%      Content", shortened on 2026-12-03 as the author asked.
+%   4. (2026-12-03) Redux and the server-state paragraph were removed (author: not needed here).
+%      The React "second reason" no longer says the prototype "could be extended": the only
+%      prompt-to-application output was a small Lovable mock-up.
+%   5. TABLE CORRECTED: the plan's state-management row said "External (Redux)"; the Angular
+%      rendering row was also wrong (Angular does offer server-side rendering).
+% VERIFIED in ../dissertation-app (develop) app/frontend/package.json, 2026-12-03:
+%   react 19, vite 7, @mui/material (component library), tailwindcss 4 (utility CSS),
+%   tabulator-tables (data grid), @tanstack/react-query, i18next + react-i18next,
+%   @uiw/react-md-editor + react-markdown, dompurify (sanitizer).
+% NOTE: the plan cites `strapi-ssr-vs-ssg-next-js', which does NOT exist in the bibliography.
+
+The outdated \glsxtrfull{UX} of the legacy system was identified in
+Section~\ref{sec:intro_problem_statement} as one of its weaknesses, particularly for external
+stakeholders such as companies, which find it difficult to register, manage their accounts or follow
+the status of their proposals. Addressing this required moving from server-rendered pages to a
+\gls{SPA}, supporting faster navigation and richer interactivity~\cite{react-docs-2026}, with
+interfaces that stay consistent across roles as different as a student, a professor, a company
+employee and the secretariat.
+
+\subsection{Frontend Frameworks}
+
+\subsubsection{React.js}
+
+React is a free, open-source JavaScript library maintained by Meta for building interactive user
+interfaces through a component-based architecture~\cite{react-docs-2026}, re-rendering only the
+components whose data changed (through its virtual DOM reconciliation process). It uses \gls{JSX},
+a syntax extension that allows HTML-like code to be written directly within
+JavaScript~\cite{react-docs-2026}.
+
+React was selected as the core library of the platform for two reasons. The first is its component
+model, in which interfaces are assembled from reusable pieces (such as the card that summarizes a
+proposal) that behave identically wherever they appear, keeping the interfaces of six user roles
+consistent and the maintenance cost bounded. The second is related to the methodology of this work,
+since most \glsxtrshort{AI}-assisted tools target the React ecosystem, including the
+prompt-to-application tool used for the first mock-up of the platform~\cite{medioum-choosing-ai-tools}.
+
+\subsubsection{Angular}
+
+Angular is a full-featured frontend framework maintained by Google, offering components, routing,
+forms and state management in a single toolkit, with TypeScript by default and mature tooling for
+forms, validation and reactive programming. Its structure of modules, services and dependency
+injection is more prescriptive than that of React, which is an advantage for large teams that value
+strong conventions. For a
+project of this size, that prescriptiveness was worth less, and the weaker alignment with the
+\glsxtrshort{AI}-assisted tooling described in Section~\ref{sec:sota_vibe_coding} weighed against
+it.
+
+\subsection{Rendering Strategies}
+
+A frontend framework still leaves open where the pages are rendered, with three options:
+client-side rendering (where the browser builds every view from a single bundle), \gls{SSR} (where
+the server produces the initial markup) and \gls{SSG} (where the markup is produced at build time).
+For React, the last two are offered by frameworks such as Next.js~\cite{next-js, nextjs-app-router}.
+However, the usual arguments for server rendering (first-paint latency and search engine
+visibility) carry little weight in this platform, where every page other than the login sits behind
+authentication and its content depends on who is asking. For this reason, a client-rendered
+application, served as a static bundle by the same backend that exposes the
+\glsxtrshort{API}, avoids a second runtime to deploy and keeps the application same-origin,
+simplifying authentication.
+
+\subsection{Component Libraries and Styling}
+
+Most of the effort in a data-heavy administrative interface goes into assembling it, and three
+approaches are available:
+
+\begin{itemize}
+    \item \textbf{Building components from scratch}: Gives complete control at the highest cost,
+    including the cost of accessibility.
+
+    \item \textbf{Component libraries}: Provide accessible implementations of complex widgets (such
+    as dialogs, data tables, form controls and date pickers), at the cost of a larger bundle.
+
+    \item \textbf{Utility-first CSS frameworks}: Make layout and spacing quick to express, without
+    providing any components.
+\end{itemize}
+
+These approaches can be combined, and this platform uses a component library for the complex
+widgets and utility classes for layout, since its interface is dominated by forms, tables and
+dialogs. Additionally, a dedicated data-grid library is used for the tabular views (such as the
+lists of proposals, candidates or students, with sorting, filtering and export).
+
+\subsection{Internationalization and User-Authored Content}
+
+Internationalization is a requirement in this context, since the platform is used by
+Portuguese-speaking students, professors and staff, and by companies whose contacts do not always
+speak Portuguese. For this reason, the interface exists in Portuguese and in English, with every
+string kept in per-language resource files and the language selected at runtime. Additionally, part
+of the content is written by users with formatting (such as proposal descriptions, news items and
+email templates), requiring a rich-text or Markdown editor on the writing side. On the reading side,
+the rendered output has to be sanitized before it reaches the page, since rendering user-authored
+markup without sanitization creates a cross-site scripting vulnerability.
+\todo{Add bibliography entries for the interface libraries named in 4.x/5.x (component library, utility CSS framework, data grid, server-state cache, i18n framework, HTML sanitizer) --- none of them exist in bibliography.bib yet.}
+
+In conclusion, the platform adopted a React-based frontend, combining a flexible component model,
+mature tooling and good compatibility with \glsxtrshort{AI}-assisted workflows, while
+Table~\ref{tab:frontend_framework_comparison} summarizes the comparison with Angular, which remains
+a solid alternative for institutional systems.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Feature} & \textbf{React.js} & \textbf{Angular} \\ \hline
+        \textbf{Core Paradigm} & Component-based library & Opinionated framework \\ \hline
+        \textbf{Rendering Strategy} & Client-side by default; SSR/SSG through Next.js & Client-side by default; SSR through additional tooling \\ \hline
+        \textbf{Typed Support} & Optional (TypeScript) & Native (TypeScript) \\ \hline
+        \textbf{State Management} & External libraries & Built-in (services and RxJS) \\ \hline
+        \textbf{Component Ecosystem} & Broad choice of third-party libraries & Angular Material as the default \\ \hline
+        \textbf{Prototyping Synergy} & High (target of most AI-assisted tools) & Moderate \\ \hline
+    \end{tabularx}
+    \caption{Comparison of Frontend Technologies}
+    \label{tab:frontend_framework_comparison}
+\end{table}
+
+\section{AI-Assisted Software Development}
+\label{sec:sota_vibe_coding}
+% BUDGET: 3.5 pages. THE MOST IMPORTANT SECTION OF THIS CHAPTER, because Chapter 6 claims
+% AI-assisted development as a contribution. The author asked (2026-12-03) to shorten it only a
+% little, and mainly in the prompt-to-application tools.
+%
+% SOURCE: prep/chap2.tex line 315 onwards.
+% WHAT CHANGED, AND WHY:
+%   - The plan equates "AI-assisted development" with prompt-to-application tools (Lovable,
+%     Bolt.new, Figma Make). That framing does not describe how this platform was built: the
+%     bulk of the work was done with AGENTIC assistants operating inside the repository
+%     (Claude Code, Gemini CLI, Antigravity CLI).
+%   - The three categories are now grouped under one subsection (author's structure request).
+%   - CONFIRMED BY THE AUTHOR (2026-12-03): a SMALL FIRST MOCK-UP was made with Lovable, and the
+%     work then moved to the agentic assistants, which built most of the application. (An
+%     earlier note here said the prompt-to-app tools were used "for inspiration only"; the
+%     mock-up is the more precise statement.) The per-tool descriptions were compressed to one
+%     sentence each and the table lost its "Backend / DB" and "Git" rows.
+%   - CONFIRMED BY THE AUTHOR: mostly Claude Code (Opus family, Sonnet for narrower tasks),
+%     plus the Gemini and Antigravity CLIs. Exact model versions are NOT recoverable; stated as
+%     a limitation here and again in 6.4.
+%   - The steering conventions became an itemize, the author's way of enumerating.
+%
+% (2026-12-07) THE PROMPT-TO-APPLICATION TABLE WAS REMOVED (page budget; the tools are one
+%   sentence each and had little use). "What Is Known" now has real, peer-reviewed or preprint
+%   sources, each read on arXiv on 2026-12-07 (abstract figures quoted exactly):
+% CITED: peng-2023-copilot-productivity -- RCT, HTTP server in JS, 55.8% faster (arXiv 2302.06590)
+% CITED: becker-2025-metr-experienced-devs -- RCT, 16 devs, 246 tasks, +19% time (arXiv 2507.09089)
+% CITED: pearce-2022-asleep-keyboard -- 89 scenarios, 1,689 programs, ~40% vulnerable (IEEE S&P 2022)
+% CITED: perry-2023-insecure-code-ai -- insecure more often in 4 of 5 tasks, overconfident (CCS '23)
+% CITED: jimenez-2024-swe-bench -- repository-level benchmark of real GitHub issues (ICLR 2024)
+% CITATIONS: `cloudflare-vibecoding-2025' is absent from the bibliography. `vibecoding2025' and
+% `devto-vibe-coding-2025' DO exist (written "@online{ key," with a space). What remains is
+% still mostly vendor or blog sources, which is the point the last subsection makes; Chapter 6
+% is a claimed contribution and will be judged on this base.
+
+Software development assisted by \glsxtrfullpl{LLM} moved, over the course of this project, from a
+novelty to a routine part of the workflow. The tools involved can be grouped into three categories,
+distinguished by their unit of work (the fragment, the application and the task), with differences
+that matter both for how a system is built and for what can be claimed about it afterwards.
+
+\subsection{Categories of Tools}
+
+\subsubsection{Completion Assistants}
+
+The first generation of these tools works at the level of the fragment, integrated into an
+\glsxtrshort{IDE} and proposing the continuation of the line or function being typed. The developer
+accepts, edits or rejects each suggestion, remaining the author of the program's structure, and
+this is the mode in which \glsxtrshort{AI}-assisted development was first evaluated in practice
+(and which most of the existing empirical literature measures).
+
+\subsubsection{Prompt-to-Application Generators}
+
+A second category generates entire running applications from natural language, producing screens,
+data models and deployment configuration together, with a live preview that is refined through
+further instructions. Representative tools include Lovable, which generates React interfaces backed
+by a managed database~\cite{medioum-choosing-ai-tools}, Bolt.new, which offers similar generation
+with more control over the framework and the generated project~\cite{medioum-choosing-ai-tools}, and
+Figma Make, which turns high-fidelity designs into interactive prototypes~\cite{figma,
+figma-vibecoding-2025}.
+
+These tools are optimized for reaching a working artifact quickly from nothing, making them a good
+fit for the early exploration of an idea. However, the structure of the generated project is
+inherited from the tool, and adapting it later to a layered architecture, to institutional security
+requirements and to a test suite is work that the initial speed does not pay for. In this work,
+Lovable was used only to build a small first mock-up of the platform, which helped to shape what
+was being asked for, and the work then moved to the agentic assistants described next, with which
+most of the application was built.
+
+\subsubsection{Agentic Assistants}
+
+The third category dominated the development of this platform, and it was not anticipated by the
+dissertation plan. These assistants work inside an existing repository, with a task as their unit of
+work. They read the relevant files, edit several of them at once, run the build and the test suite,
+read the resulting errors and iterate until the task is done (or until they report that it is not).
+Three were used in this work, all operating from the command line alongside the repository (Claude
+Code, the Gemini CLI and the Antigravity CLI). Most of the implementation was produced with Claude
+Code, predominantly with models of the Opus family and with the smaller Sonnet models for narrower
+tasks. However, the models behind all three assistants were updated repeatedly during the months in
+which the platform was built, so observations about what these assistants do well or badly refer to
+a moving target, and cannot be attributed to a particular model version.
+
+Two properties separate this category from the previous one, the first being that the assistant
+works within an architecture that already exists, changing the question of quality from ``is the
+generated application any good'' to ``does this change fit the system it was made in''. The second
+is the feedback loop, since the assistant can run the compiler and the tests, catching and
+correcting a large class of defects before a human sees the change. This makes the quality of the
+outcome depend on the quality of the project's own verification (a claim that Chapter~\ref{cha:ai_assisted} is in a
+position to examine).
+
+\subsection{Steering: Instructions, Rules and Subagents}
+
+Since an agentic assistant acts on a whole repository, its usefulness depends more on the context it
+is given about the project than on the phrasing of a single prompt. For this reason, a set of
+conventions for supplying that context has emerged, largely shared across tools:
+
+\begin{itemize}
+    \item \textbf{Instruction files}: A top-level file describing the system, its build commands and
+    its conventions, read by the assistant at the start of every session.
+
+    \item \textbf{Rule files}: Narrower files that apply only to particular kinds of files, so that
+    the conventions for a database migration, for example, are present when a migration is being
+    written.
+
+    \item \textbf{Reusable commands}: Definitions for recurrent operations, which can be invoked by
+    name instead of being described again each time.
+
+    \item \textbf{Subagents}: Task-specific assistants given a restricted role, such as reviewing a
+    change instead of making one.
+\end{itemize}
+
+Two observations follow from this, both relevant to Chapter~\ref{cha:ai_assisted}. The first is that this material is
+a maintained artifact, which goes out of date as the system changes, so keeping it accurate is part
+of the development effort. The second is that the same context has to be supplied to each tool in
+its own format, multiplying that maintenance when several assistants are used (this project kept
+parallel configurations for the three tools named above, with a rule requiring them to be updated
+whenever the corresponding feature changed).
+
+\subsection{What Is Known, and What Is Not}
+\label{sub:sota_ai_evidence}
+
+Claims about \glsxtrshort{AI}-assisted development are made faster than they are tested. The
+questions that matter for an institutional system (whether these tools change the time taken to
+deliver working functionality, the incidence of security weaknesses and the maintainability of the
+resulting code) have a growing empirical literature, whose results do not yet agree and whose
+studies most relevant to this work can be grouped as follows:
+
+\begin{itemize}
+    \item \textbf{Productivity}: In a controlled experiment, developers with access to GitHub
+    Copilot implemented an HTTP server in JavaScript 55.8\% faster than a control group without
+    it~\cite{peng-2023-copilot-productivity}. However, a later randomized trial with 16
+    experienced developers, working on 246 tasks in mature open-source projects they knew well,
+    found that allowing \glsxtrshort{AI} tools increased completion time by
+    19\%~\cite{becker-2025-metr-experienced-devs}, showing that the effect depends heavily on the
+    task, on the codebase and on the experience of the developer.
+
+    \item \textbf{Security}: When Copilot was asked to complete 89 security-relevant scenarios,
+    approximately 40\% of the 1,689 programs it produced were found to be
+    vulnerable~\cite{pearce-2022-asleep-keyboard}. Additionally, in a user study, participants
+    with an \glsxtrshort{AI} assistant wrote insecure solutions more often than those without one,
+    while being more likely to believe their code was secure~\cite{perry-2023-insecure-code-ai}.
+
+    \item \textbf{Work at the level of a repository}: Benchmarks such as
+    SWE-bench~\cite{jimenez-2024-swe-bench}, built from real issues of open-source projects, moved
+    the evaluation from completing a function to resolving an issue in an existing codebase, which is
+    the unit of work of the agentic assistants described above.
+\end{itemize}
+
+Two difficulties make this evidence harder to apply to a project like this one. Most of the
+published measurements concern completion assistants and early models, whose conclusions may not
+transfer to agentic tools working across a whole repository (where the unit of work and the
+failure modes differ). Furthermore, the studies measure isolated tasks, while the maintainability
+of a system built over several months with these tools remains largely unmeasured. For this
+reason, Chapter~\ref{cha:ai_assisted} reports what this project observed, stating the limits of an
+observation based on a single project, while the security findings above explain why the
+verification carried by the project (its build and its test suite) matters as much as the
+assistant that writes the code.
+\todo{Maintainability of LLM-generated code still has no source. If you want the claim cited, find a study (e.g.\ on code churn or code quality of AI-assisted projects) and add it with /add-citation; otherwise the sentence stands as an observation. Bibliography entries for Claude Code, Gemini CLI and Antigravity (official documentation) are also missing.}
+
+In conclusion, Table~\ref{tab:ai_tool_categories} summarizes the three categories, of which the
+third was used to build the platform (with the second used only for a first mock-up). The first two
+are included because they are what the term usually denotes, and a discussion that treats
+\glsxtrshort{AI}-assisted development as generating an application from a prompt would leave out
+how this system was written.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Criterion} & \textbf{Completion assistants} & \textbf{Prompt-to-application} & \textbf{Agentic assistants} \\ \hline
+        \textbf{Unit of work} & A line or a function & A whole application & A task in an existing codebase \\ \hline
+        \textbf{Starting point} & Existing code & Nothing & Existing repository \\ \hline
+        \textbf{Who decides the architecture} & The developer & The tool & Already decided \\ \hline
+        \textbf{Verification} & The developer & Manual, after generation & The project's own build and tests \\ \hline
+        \textbf{Main risk} & Locally plausible, globally wrong code & Inherited structure that must later be undone & Wide-reaching changes that are hard to review \\ \hline
+    \end{tabularx}
+    \caption{Categories of AI-Assisted Development Tooling}
+    \label{tab:ai_tool_categories}
+\end{table}
+
+\section{Summary and Justification of Technological Choices}
+\label{sec:sota_summary}
+% BUDGET: 1 page. SOURCE: prep/chap2.tex line 394 onwards, updated to the AS-BUILT stack.
+%
+% CORRECTIONS AGAINST THE PLAN:
+%   - Next.js was never adopted: React 19 + Vite, client-rendered, served by the backend.
+%   - (2026-12-03) Supabase was NEVER USED in the platform (it was only considered); the
+%     earlier sentence "used in the exploratory stage and superseded" was wrong and removed.
+%   - the AI-assisted row names agentic CLI assistants; Lovable only for a first mock-up.
+%   - (2026-12-03) NO STAGING: the earlier text said images were "published by a continuous
+%     integration pipeline and deployed to a staging host before production". The author:
+%     nothing is deployed to staging; development is local, then deployed to the ATLAS VM.
+%
+% (2026-12-07) The five \subsection* blocks (Backend, Persistence, Frontend, Development Method,
+%   Runtime) repeated the table; they were merged into three paragraphs that keep every fact
+%   and add the two departures from the plan (no Next.js; agentic assistants). The \refs into
+%   Chapters 4-6 were restored, since all chapters are now enabled in 4_files.tex.
+% DEPLOYMENT IS DELIBERATELY THIN HERE. Only the CHOICE and its institutional rationale belong
+% in a state-of-the-art chapter; the mechanism is 5.8, the architectural view is 4.1.
+%
+% FACTS VERIFIED IN THE REPOSITORY (develop, 2026-12-03):
+%   app/docker-compose.prod.yml -> postgres:18-alpine, app image, caddy:2-alpine (TLS proxy)
+%   DOCS/Deployment/DEPLOY_ATLAS_VM.md -> atlas.di.fct.unl.pt, a departmental VM; the project
+%     is archived locally, copied over SSH and started with Docker Compose.
+
+The preceding sections surveyed the alternatives for the backend, the persistence layer, the
+frontend and the development method, and Table~\ref{tab:stack_summary} records the choices adopted
+in ATLAS, each with the requirement it follows from. The backend is a Spring Boot application on
+Java, organized in layers and split into modules, since the rules the system exists to apply (from
+eligibility to assignment) need a single home, one transaction and a way to be tested in isolation
+(Section~\ref{sec:sota_backend}). The data is held in PostgreSQL, with the schema evolved through
+versioned migrations and the uploaded documents kept outside the database
+(Section~\ref{sec:sota_persistence}). Finally, the interface is a client-rendered single-page
+application written in React with TypeScript and built with Vite, presented in Portuguese and
+English and served by the backend as a static bundle, keeping the system same-origin.
+
+However, two of these choices depart from the dissertation plan, the first being that Next.js,
+which the plan expected to adopt, was left out, since an application that lives behind
+authentication has little to gain from server-side rendering (Section~\ref{sec:sota_frontend}).
+The second is that the implementation was
+written with agentic assistants operating inside the repository (chiefly Claude Code, alongside the
+Gemini and Antigravity command-line tools), after a small first mock-up made with Lovable, a method
+that Chapter~\ref{cha:ai_assisted} reports on in detail.
+
+In terms of runtime, the application and its database run as containers (managed with Docker Compose) on a virtual
+machine of the department, behind a reverse proxy that terminates \glsxtrshort{TLS}, with the
+development done locally and each version deployed to that machine. The main reason for this choice
+is hosting the system on the institution's own infrastructure, following the same argument that
+decided against a \glsxtrshort{BaaS} backend. The platform holds the academic records,
+documents and personal data of students and of the companies that work with the department, and
+keeping them on a machine the department controls avoids a dependency on an external provider and
+the questions that arise when institutional data is processed elsewhere. Additionally,
+containerization allows the same configuration to be reproduced on another machine, making a
+deployment repeatable by someone other than its author, with the details described in
+Section~\ref{sec:impl_deployment}.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.15}
+    \begin{tabularx}{0.95\textwidth}{|
+        >{\raggedright\arraybackslash\hsize=0.8\hsize}X|
+        >{\raggedright\arraybackslash\hsize=1.0\hsize}X|
+        >{\raggedright\arraybackslash\hsize=1.2\hsize}X|}
+        \hline
+        \textbf{Layer} & \textbf{Adopted} & \textbf{Principal reason} \\ \hline
+        Backend & Spring Boot (Java) & The domain rules need one home, one transaction, and isolated tests \\ \hline
+        Persistence & PostgreSQL & Referential integrity and transactional consistency \\ \hline
+        Schema evolution & Versioned migrations & The schema changes while the data must survive \\ \hline
+        Documents & Filesystem storage, metadata in the database & Keeps the database small and the files streamable \\ \hline
+        Frontend & React with TypeScript, built with Vite & Component reuse across six roles; no case for server rendering \\ \hline
+        Interface & Component library plus utility CSS & Accessible complex widgets, fast layout \\ \hline
+        Development method & Agentic assistants in the repository & Work is task-shaped and verified by the project's own build and tests \\ \hline
+        Runtime & Containers on a departmental machine & Institutional control of institutional data; repeatable deployment \\ \hline
+    \end{tabularx}
+    \caption{Adopted Technology Stack and the Reason for Each Choice}
+    \label{tab:stack_summary}
+\end{table}

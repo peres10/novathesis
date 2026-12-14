@@ -28,7 +28,12 @@ The plan was written in February 2026 as a proposal. Four things routinely need 
 
 ## 3. Write
 
-- Follow `.claude/rules/writing-style.md`. Match the plan's register; do not write denser prose.
+- Read `.claude/docs/voice-samples.md` first, every time. Then follow `.claude/rules/writing-style.md`:
+  long sentences joined with commas and participle clauses, parentheses and "such as" for examples,
+  connectives at the start of sentences, almost no sentences under 12 words, no "not X, but Y".
+- Follow `.claude/rules/scope-boundary.md`. Place every component in one of the three categories
+  (this work / jointly built / the colleague's) before describing it.
+- Check `.claude/docs/decisions.md` for decisions that affect the section.
 - Follow `.claude/rules/evidence-and-claims.md`. Every fact verified, every unverifiable fact a
   `\todo`.
 - Follow `.claude/rules/latex-conventions.md`. Blank lines between paragraphs, `\caption` before
@@ -38,6 +43,8 @@ The plan was written in February 2026 as a proposal. Four things routinely need 
 
 ## 4. Verify
 
+- Run `python tools/style_check.py 2-MainMatter/final/chapterN.tex --section $ARGUMENTS` and fix what
+  it flags before showing the section. Include the drifting measures in the report.
 - Enable the chapter in `0-Config/4_files.tex` if it is not already, and leave it enabled.
 - Run `/build-thesis`. Clean means 0 errors, 0 undefined citations, 0 undefined references.
 - Check every `\cite` key exists before the build, not after.
@@ -52,6 +59,10 @@ Tell the author, in prose:
 - what the remaining `\todo`s need from them.
 
 Send the rebuilt PDF.
+
+Finally, update the section's row in `.claude/docs/outline.md`, tick it in `CHECKLIST.md`, record any
+new author decision in `.claude/docs/decisions.md`, and suggest running the `fact-checker` and
+`scope-checker` agents on the section.
 
 ## Do not
 

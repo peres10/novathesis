@@ -1,0 +1,295 @@
+%!TEX root = ../../template.tex
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% final/chapter1.tex — Introduction
+%%
+%% BUDGET: ~6 pages (kept; total for the thesis is ~64 pages, set 2026-12-03)
+%% REUSE:  2-MainMatter/prep/chapter1.tex (plan §1.1–1.3, §1.5)
+%% NOTE:   the plan's §1.4 "Methodology" moves to Chapter 6.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\typeout{NT FILE final/chapter1.tex}%
+
+\chapter{Introduction}
+\label{cha:introduction}
+
+\prependtographicspath{{5-Figures/Covers/}}
+
+% epigraph configuration
+\epigraphfontsize{\small\itshape}
+\setlength\epigraphwidth{12.5cm}
+\setlength\epigraphrule{0pt}
+
+\section{Context and Background}
+\label{sec:intro_context_background}
+% BUDGET: 1 page
+% SOURCE: prep/chapter1.tex §1.1 — reusable near-verbatim.
+{
+    The transition of students from academic life to the professional market or advanced
+    research is a key part of the university experience.
+    At the \gls{DI} of \gls{FCT}, this transition is structured differently depending on the degree level:
+
+    \begin{itemize}
+    \item {\textbf{Bachelor's in Computer Science}: 
+        Students complete their final requirement through 
+        \text{Undergraduate Internships}, primarily offered by external companies, providing their first professional experience.
+    }
+    \item {\textbf{Master's in Computer Science}: 
+        Students choose between two distinct paths 
+        \begin{itemize}
+            \item {
+                \textbf{Master's Dissertations:}
+                {Scientific thesis typically conducted within the university, 
+                focusing on academic research under the supervision of 
+                professors.
+                }
+            }
+            \item {
+                \textbf{Engineering Projects:}
+                {Practical projects proposed by external companies or the \gls{DI} itself, allowing 
+                students to apply advanced engineering principles to real-world problems.
+                }
+            }
+        \end{itemize}
+    }
+    \todo{Maybe talk about MAED too???}
+    \end{itemize}
+
+    Managing those processes involves a complex coordination of multiple stakeholders:
+    students seeking opportunities aligned with their skills and interests, professors 
+    coordinating editions, proposing dissertation themes and supervising students, and 
+    external companies providing internships and engineering projects. Within this ecosystem, a reliable digital platform is essential to act as a central hub for communication, proposal 
+    submission, and student placement.
+}
+\section{Problem Statement}
+\label{sec:intro_problem_statement}
+% BUDGET: 1.5 pages
+% SOURCE: prep/chapter1.tex §1.2, retensed. The plan's five bullets are kept; the only
+%         change of substance is that the coverage gap (master's) is now stated in terms
+%         of what the legacy platform DOES do for the bachelor's degree.
+% FACT-CHECKED against the legacy source (../estagios_code/estagios):
+%   - student/edition/enroll.php ................ students enroll in an edition
+%   - student/project/choose/ ................... students record ordered choices
+%   - administrator/management/assign/auto/ ..... automatic assignment, with a simulation step
+%   - include/class/class.Assign.php ............ orders by "average desc, num_credits_real desc",
+%                                                 i.e. merit ordering with a credit criterion
+%   Do NOT write that placement was manual, or that students were outside the system: both
+%   exist in the legacy platform for undergraduate internships. The gap is that they exist
+%   ONLY there. See §3.1 for the full legacy analysis.
+
+At the \glsxtrshort{DI} of \glsxtrshort{NOVA} \glsxtrshort{FCT}, the management of internships,
+dissertations and engineering projects follows a multi-stage lifecycle: proposals are collected
+from companies and professors, clarified and approved, published to students, students are placed
+on them. At the outset of this
+work, the department supported only a part of that lifecycle with a dedicated
+platform, and did so using a system based on outdated technology.
+\todo{Ground the legacy platform's age/stack here once §3.1 is written --- a date and a stack, not "obsolete".}
+
+The most significant limitation is that the current platform is not used for the Master's degree
+processes, that is, neither for scientific dissertations nor for engineering projects. It is used
+exclusively to manage undergraduate internships, and for those it covers the process well: students
+enroll in an edition, record their ordered choices among the available projects, and the assignment
+of students to projects is computed automatically, ordering students by their average grade and by
+the credits they have completed. None of this exists for Master's students, whose process is handled
+through manual and non-standardized methods, even though it is more complex, since it also involves
+internal supervisors and a choice between two different paths. This creates a lack of centralized
+data and increases the administrative burden on coordinators, professors and the secretariat.
+\todo{Name what is actually used for the Master's process today (spreadsheets? shared drive? email?) --- source: §3.1.}
+
+Furthermore, even within its current scope, the legacy system has some functional and technological
+gaps:
+
+\begin{itemize}
+  \item \textbf{Communication Gaps and Reliability}: the current method for the \textit{Call for
+    Proposals} is manual, requiring coordinators to send individual emails to companies for each
+    edition, advertising the opportunity to propose projects. There are no safeguards to ensure that
+    these emails follow specific deliverability rules, so messages are often flagged as spam. The
+    system also does not allow coordinators to create and edit email templates, which prevents them
+    from adapting the communication to different editions or contexts.
+
+  \item \textbf{Inefficient Feedback Loops}: although companies can submit proposals, there is no
+    integrated mechanism for coordinators to ask for clarifications or to comment on a proposal.
+    Corrections are therefore handled outside the platform, by email, whereas a centralized system
+    would allow companies to correct and resubmit their proposals based on the coordinator's
+    comments.
+
+  \item \textbf{Stale Company Data}: the existing repository contains a large amount of outdated
+    information, including companies that no longer exist or that have changed their contacts. There
+    is no validation status to distinguish the companies that are still active and verified from
+    those that are not.
+
+  \item \textbf{Manual Protocol Management}: for companies that have never participated in previous
+    editions, the process of signing the required protocols is still entirely manual, and the
+    platform offers no support for delivering or tracking these documents.
+
+  \item \textbf{Outdated Technology and \gls{UX}}: the platform is built on an old technology stack,
+    which makes it harder to maintain and to update, and which raises security concerns. The user
+    interface is also dated, and is not particularly intuitive for external stakeholders, making it
+    difficult for companies to register, manage their employee accounts, or follow the status of
+    their proposals.
+\end{itemize}
+
+The legacy platform therefore does what it was built to do, and continues to support the
+undergraduate internships it was designed for. The problem is that the department's needs have grown
+beyond it: two of the three academic paths were never covered, and the age of the technology makes
+extending it to them impractical. The need for a new platform arises from there, from the need to
+unify all academic degrees under a single digital infrastructure, modernizing the parts that already
+work and adding the ones that were never supported.
+
+\section{Objectives}
+\label{sec:intro_objectives}
+% BUDGET: 1 page
+% SOURCE: prep/chapter1.tex 1.3, reused essentially VERBATIM. The objectives are the spine of
+%         8.2, which revisits them one by one, so they are deliberately not reworded after
+%         the fact. Only two edits: "The projects aim" -> "The project aims", and the plan's
+%         forced line breaks replaced by blank lines.
+% DELIVERY CHECK (verified in the repository, 2026-08-18):
+%   1 Process Unification ....... met: editions cover internships, dissertations and projects
+%   2 Workflow Automation ....... met: email templates (proposals/email/EmailTemplate), proposal
+%                                 validation, and both seriation strategies
+%                                 (participation/seriation/engine/)
+%   3 Communication/Feedback .... met: clarification + resubmission loop, notifications
+%   4 Documents and Protocols ... PARTIALLY met: StudentDocumentType = {CV, RECOMMENDATION} and
+%                                 motivation files are all handled; LEGAL PROTOCOLS ARE NOT
+%                                 IMPLEMENTED (no occurrence anywhere in the codebase).
+%                                 Report this honestly in 8.2 and carry it to 8.4 future work.
+%   5 Administrative Oversight .. met: admin/AdminImpersonationController, common/audit/,
+%                                 CompanyStatus validation workflow
+
+The primary objective of this dissertation is to design and develop a modernized web-based platform
+that unifies and automates the management and entire lifecycle of undergraduate internships,
+Master's dissertations, and engineering projects for \glsxtrshort{DI} at \glsxtrshort{NOVA}
+\glsxtrshort{FCT}. The project aims to transition from a fragmented, manual system to a centralized
+digital ecosystem.
+
+To achieve this goal, the following specific objectives have been defined for the initial version:
+
+\begin{itemize}
+  \item \textbf{Process Unification}: Integrate the lifecycles of undergraduate internships and
+    Master's degree pathways (both scientific and engineering-focused) into a single platform,
+    replacing the current manual methods.
+
+  \item \textbf{Workflow Automation}: Implement automated procedures for the "\textit{Call for
+    Proposals}", the validation of proposals, the student \textit{seriation} (ranking) and the
+    assignment of students to a proposal.
+
+  \item \textbf{Enhanced Communication and Feedback}: Establish direct feedback loops within the
+    platform, allowing coordinators to request clarifications on proposals and ensuring companies
+    can resubmit corrected versions.
+
+  \item \textbf{Document and Protocol Management}: Automate the delivery, tracking, and storage of
+    legal protocols, student CVs, and recommendation letters.
+
+  \item \textbf{Administrative Oversight}: Develop advanced administrative tools, including
+    "\textit{superuser}" access for student support, detailed system logs for auditing, and a
+    validation workflow for new company registrations.
+\end{itemize}
+
+% Add once Chapter 8 is enabled in 0-Config/4_files.tex:
+% Section~\ref{sec:concl_objectives} revisits each of these objectives against what was delivered.
+
+\section{Scope and Individual Contribution}
+\label{sec:intro_scope}
+% BUDGET: 0.5 pages -- NEW SECTION
+% This is the section that protects you. Keep it factual and unapologetic: shared
+% infrastructure on a two-person project is normal engineering, and hedging is what
+% makes a jury dig.
+%
+% AUTHORSHIP EVIDENCE (git, lines added, measured 2026-08-18) -- do NOT put these
+% numbers in the body (0.5 pages, and "lines of code" invites an easy objection).
+% Keep them for the defence, or for Chapter 6 / an appendix:
+%   backend proposals ..... 98% mine        backend submissions .... 0.3% mine
+%   frontend proposals .... 95% mine        frontend submissions ... 0.6% mine
+%   common/audit 97% | notification 93% | auth 79% | users 78% | storage 68% |
+%   security 63% | email 29% | topic 3%
+%
+% This section draws a boundary of AUTHORSHIP, not of system coupling. Do not describe
+% the two subsystems as separate or independent systems: to a user they are one platform,
+% with one account and one deployment. (Editions are NOT shared work: each side has its own.) Just say which parts are the
+% contribution of this document and move on.
+% (Code-level note for Chapter 4, not for this section: submissions imports only
+% EmailTemplate and PlatformSettingsService from proposals, and the topic table carries
+% no proposal column.)
+
+The platform described in this dissertation was developed by two students, as two separate
+dissertations, sharing a single codebase and a single deployment under the same supervision. The
+other half of the work is described in
+\todo{Cite the colleague's dissertation here: name as it should appear, and title.}
+% \cite{...}
+and this section states which parts of the platform are the contribution of this document.
+
+The work reported here covers everything up to the moment a student is assigned to a proposal: the
+editions and their configuration, the proposal lifecycle and the validation loop around it, the
+organizations and the people who act on their behalf, the participation of students through
+enrollment, preferences and candidatures, and the \textit{seriation} and attribution that assign
+students to proposals. It also covers the communication and administration that support these
+processes, namely the notifications, the email dispatch, the administrative tools and the audit
+trail. What comes after that assignment, that is, the submission of the dissertation, the juries,
+the defences and their minutes, is the subject of the other dissertation and is not covered in this
+document.
+
+Part of the platform is a foundation shared by both subsystems, and it would be misleading either to
+claim it or to disclaim it as a whole. Authentication, the user and role model, the notifications,
+the email dispatch and the audit trail were developed jointly by both authors. Where the chapters
+that follow describe one of these components, they identify it as shared and describe in detail only
+the parts that were developed for the proposals side. The editions are the exception: each subsystem
+has its own, and this document covers only those of the proposals side. The direct contributions of
+the supervisor to the code are acknowledged in the Acknowledgements.
+\todo{Check this paragraph against the git history per path, and confirm whether the file storage was also joint work. It was listed here before, but it is not in your list of shared components.}
+
+% Restore the cross-references once Chapters 4 and 5 are enabled in 0-Config/4_files.tex:
+% Chapters~\ref{cha:solution_design} and~\ref{cha:implementation} therefore describe only [...]
+Chapters~4 and~5 therefore describe only the parts
+listed above. Where the remaining subsystem appears, in the domain model or in the deployment, it is
+presented as context and identified as being outside the scope of this document.
+
+\section{Contributions}
+\label{sec:intro_contributions}
+% BUDGET: 1 page -- NEW SECTION
+% Every item here must be checkable, and each one is answered later in the document:
+%   1 -> Chapter 5      2 -> 5.5      3 -> Chapter 3 + Appendices A-C      4 -> Chapter 6
+% Deliberately NOT claimed:
+%   - no productivity claim from the AI-assisted work (no baseline, no control group; 6.5);
+%   - no claim that the legacy platform has been retired (it still runs the internships);
+%   - the evaluation is not listed as a contribution until Chapter 7 has the data to
+%     support it. Add a fifth item then, if it earns one.
+% The deployment status below is the one fact here that only the author can state
+% precisely: fill in the TODO before submitting.
+
+The main contribution of this dissertation is the platform itself, together with the design
+decisions and the development experience behind it. In concrete terms, the following contributions
+are claimed:
+
+\begin{itemize}
+  \item \textbf{A unified platform for the academic paths}: a web-based system that covers, in
+    a single place, the whole process by which undergraduate internships, Master's dissertations and
+    engineering projects reach the students who will carry them out, from the call for proposals to
+    the assignment of a student to a proposal. It extends to the two Master's paths a process that
+    was previously supported only for undergraduate internships, and it does so as a system that is
+    deployed and running, rather than as a prototype.
+    \todo{State the deployment status precisely: which editions and degrees are running on the platform, and since when.}
+
+  \item \textbf{The department's assignment rules, formalized and automated}: the criteria by which
+    students are assigned to proposals were expressed as two algorithms, one for internships, based
+    on eligibility and academic merit, and one for dissertations, based on the depth of the student's
+    preferences and on the ranking made by the advisors. Each execution is reproducible and is
+    recorded, so that an assignment can be repeated, revised and explained after the fact, which the
+    manual process for the Master's degrees did not allow.
+
+  \item \textbf{A documented model of the department's processes}: the elicitation of requirements,
+    the use cases and the process models produced for this work describe how the department actually
+    runs these processes, and remain useful as documentation independently of the software that
+    implements them.
+
+  \item \textbf{A retrospective on \glsxtrshort{AI}-assisted development}: the platform was developed
+    with heavy use of \glsxtrshort{AI}-assisted tools, from the initial prototype to the final
+    system, and this document reports on that experience, describing the practices that made it
+    workable, the kinds of defects it introduced, and the limits of what can be concluded from a
+    single project.
+\end{itemize}
+
+\section{Document Structure}
+\label{sec:intro_structure}
+% BUDGET: 1 page
+% SOURCE: prep/chapter1.tex §1.5 — rewrite for the 8-chapter structure.
+
+\todo{Rewrite for the final structure.}

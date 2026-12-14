@@ -30,5 +30,19 @@
       "Edit(2-MainMatter/prep/**)",
       "Edit(3-BackMatter/prep/**)"
     ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/tools/sync_agent_config.py\" --quiet",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
   }
 }

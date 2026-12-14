@@ -22,6 +22,28 @@ could not be supported.
 The failure mode is specific: **a plausible narrative about what an old system "must" lack.** Do not
 write that narrative. Go and read the code.
 
+## Which branch to read, and what to do when the code is missing
+
+The platform's reference branch is **`develop`** of `../dissertation-app`. The checked-out branch may
+be a feature branch (on 2026-12-03 it was `feat/company-employee-notification-preferences`, eight
+commits ahead of `develop`), so a file on disk is not necessarily what `develop` holds. Check the
+code on `develop`, for example:
+
+```bash
+git -C ../dissertation-app branch -a                      # does develop exist?
+git -C ../dissertation-app show develop:<path>            # read a file as develop has it
+git -C ../dissertation-app log develop --format='%an' -- <path> | sort | uniq -c
+```
+
+If the working tree differs from `develop` for the file you are describing, describe `develop` and
+mention the difference to the author. `../estagios_code` is a plain folder, not a git repository.
+
+**If a repository or the `develop` branch cannot be found** (the author may be on another computer),
+**stop and warn the author** so they can clone it, naming what is missing: `../dissertation-app`
+(origin `https://github.com/preguica/portal_dissertacoes.git`, branch `develop`) or `../estagios_code`.
+Do not fall back to the feature docs, to memory or to the plan, and do not guess; leave a `\todo{}`
+for the claim until the code has been read.
+
 ## Where to check what
 
 | Claim about... | Check in |

@@ -2,12 +2,12 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% final/chapter3.tex -- Requirements and Analysis of the Legacy System
 %%
-%% BUDGET: ~10 pages
+%% BUDGET: ~8 pages (revised 2026-12-03: FR/NFR catalogues and use-case specifications go to Appendices A and B)
 %% REUSE:  2-MainMatter/prep/chap3.tex (417 lines; sections at 13 / 81 / 245)
 %%
-%% STATUS: 3.1 and 3.4 are written. 3.2 and 3.3 are written down to the point where
-%%         the plan can simply be copied (the requirement catalogues and the use-case
-%%         specifications), which is marked with a TODO at each place.
+%% STATUS (2026-12-13): every section drafted. Catalogues in Appendix A (requirements) and
+%%         Appendix B (use cases). Open: the use-case diagram (author), the PHP citation in 3.1.1,
+%%         the update of 3.4 when development stops, and a /revise-voice pass of the chapter.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \typeout{NT FILE final/chapter3.tex}%
@@ -74,7 +74,6 @@ reminders and calls for proposals, are systematically classified as
 spam~\cite{smtp-improve-deliverability-transactional-mails}. Because the process depends on those
 messages reaching companies and students, this failure degrades the platform regardless of how
 well the rest of it works.
-\todo{Section 1.2 still carries a TODO asking for the legacy stack and date. It is answered here (PHP c.\ 2010, a virtual machine, HTTP only) --- copy the facts up.}
 
 \subsection{Functionality and Limitations per Role}
 \label{ssec:req_legacy_roles}
@@ -101,7 +100,6 @@ coordinators to accept or reject a proposal and to annotate it with a request fo
 and a proposal can be marked as awaiting a response from the company. What it does not provide is
 an integrated exchange: the discussion and the revised version travel by mail, and only the
 outcome returns to the platform.
-\todo{Reconcile with Section 1.2. The problem statement says there is "no integrated mechanism" for feedback; the more accurate statement is the one above --- a mechanism exists but is not an exchange. Soften 1.2 accordingly.}
 
 \textbf{Students and companies.} The student interface allows internship preferences to be
 ranked and imported academic records to be consulted. On the company side, accounts exist for
@@ -109,14 +107,13 @@ individual people, but there is no hierarchy or workable way to manage several e
 same organization, and no revalidation of company data over time. The interface as a whole is
 dated, which makes navigation and the perception of an application's current state harder than
 it should be, and this falls hardest on the external users who use the platform least often.
-\todo{Section 1.2 lost the point about company employee management when it was rewritten. Your own analysis supports it --- consider restoring one clause there.}
 
 \subsection{The Assignment Procedure}
 \label{ssec:req_legacy_assignment}
 
 One part of the legacy platform deserves closer attention than the interface reveals, because
 the new system's central contribution builds directly on it. Undergraduate internship assignment
-is not manual. Students enrol in an edition, record an ordered set of choices among the available
+is not manual. Students enroll in an edition, record an ordered set of choices among the available
 projects, and the platform computes the assignment itself, offering the coordinator a simulation
 of the outcome before it is committed.
 
@@ -124,7 +121,8 @@ Reading the procedure in the source clarifies what the rules actually are. Candi
 restricted to students whose enrolment in the edition has been accepted and who have registered
 choices, they are ordered by their average grade and, where that ties, by the number of credits
 completed, and a minimum number of credits acts as an eligibility threshold. The result is a
-merit-ordered greedy allocation over the students' stated preferences.
+merit-ordered greedy allocation over the students' stated preferences, and, as far as the author
+could establish, its result was used as computed, without being adjusted by hand afterwards.
 
 This is worth stating plainly for two reasons. It bounds the contribution of the present work:
 automated, merit-ordered assignment is not new to the department, and Chapter~5 should not be
@@ -132,7 +130,9 @@ read as introducing it. And it identifies what is actually missing, which is eve
 the procedure rather than the procedure itself, namely that it exists for one degree path only,
 that a run leaves no record which would allow an outcome to be explained or reproduced later,
 and that the dissertation path, whose rules differ, has no equivalent at all.
-\todo{Confirm this description against the running system: was the automatic assignment actually used in practice, or did coordinators run it and then adjust the result by hand? The answer changes how 5.5 and 7.7 should be phrased.}
+% AUTHOR, 2026-12-13: the automatic assignment was used as computed ("i think yes it was used as it
+% is"), not adjusted by hand. Recorded in decisions.md; the hedge in the text reflects the author's
+% own uncertainty.
 
 \subsection{Data and Interoperability}
 \label{ssec:req_legacy_data}
@@ -172,8 +172,13 @@ against the intended automated ones, for proposal submission and validation, ser
 enrolment, company hierarchies and feedback, documenting state transitions and decision points.
 Finally, \textbf{stakeholder consultation} with the thesis advisers and with the coordinator
 responsible for administering the current platform supplied the administrative pain points and
-the relative priority of features.
-\todo{Were there consultations with anyone else --- the secretariat, companies, students? If so name them; if not, say so plainly here, because 7.6 will be asked the same question.}
+the relative priority of features. Additionally, once the first features were in use, the
+platform itself became a source of requirements, since students, professors and company employees reported
+what was missing or what they wanted to see changed, and the secretariat's needs reached the project
+indirectly, through the coordination.
+% AUTHOR, 2026-12-13: feedback came from the secretariat (indirectly), and from companies and
+% students while the platform was in use during development. No formal sessions: do not describe
+% this as interviews or surveys. Section 7.6 is the formal evaluation.
 
 \subsection{Stakeholders}
 \label{ssec:req_stakeholders}
@@ -222,7 +227,59 @@ professor in one capacity and a coordinator in another.
 \subsection{Functional and Non-Functional Requirements}
 \label{ssec:req_functional}
 
-\todo{Copy the two catalogues from prep/chap3.tex (functional from line 150, non-functional from line 195), and keep the full tables in Appendix A. While copying, mark each requirement that was added, dropped or reinterpreted --- Section~\ref{sec:req_evolution} needs that annotation, and it is far cheaper to do while the catalogue is in front of you than afterwards.}
+% WRITTEN 2026-12-10. SOURCE: prep/chap3.tex lines 150-243 (the two category lists), updated to the
+% catalogue in Appendix A (3-BackMatter/final/appendix_requirements.tex), which was rebuilt from the
+% plan plus the platform's develop branch. Category FR-8, NFR-PRIV and NFR-OPS are new. The counts in the
+% last paragraph come from that appendix's comment block: keep the two in step.
+
+The functional requirements are grouped by feature set, following the categories of the
+dissertation plan, to which development added one for administration and data protection. The
+complete catalogue, with the status of each requirement relative to the plan, is presented in
+Appendix~\ref{ann:fr_nfr_appendix}, and an overview of each category is provided here:
+
+\begin{description}
+    \item[FR-1 -- Edition and Configuration Management:] creation and configuration of editions
+      (type, phase dates and whether they are enforced, enrolment mode, preference limit,
+      coordinators), edition pages, news and email templates, enrolment of students, and the
+      archiving of finished editions.
+    \item[FR-2 -- Proposal Submission and Validation:] submission of proposals by professors and
+      company employees, confirmation by the named advisor, the clarification loop with the
+      coordinator, acceptance, rejection and its reversal, and the reuse of proposals across
+      editions.
+    \item[FR-3 -- Student Participation, Seriation and Attribution:] ranking of preferences and
+      supporting documents, the import of grades and \glsxtrshort{ECTS}, the seriation of
+      internship editions, the two-sided confirmation of attributions and their cancellation, and
+      the views given to companies and to the secretariat.
+    \item[FR-4 -- Organization and User Management:] registration and validation of
+      organizations, their members and responsibles, the accounts of professors and staff
+      (including those of other departments), accounts with several roles, and support access on
+      behalf of a user.
+    \item[FR-5 -- Communication and Notifications:] the call for proposals, in-app and email
+      notifications (including those driven by the edition's dates), the direct emails written by
+      coordinators, and each user's email preferences.
+    \item[FR-6 -- Reporting, Export and Audit:] exports in open formats, the audit log and the
+      interaction timeline of each proposal.
+    \item[FR-7 -- Master's Dissertation Support:] the distinction between scientific dissertations
+      and engineering projects, and the direct attribution used in Master's editions.
+    \item[FR-8 -- Administration and Data Protection:] the administrator's tools (account support,
+      runtime settings, backups, system health, retention) and the rights of users over their
+      personal data.
+\end{description}
+
+The non-functional requirements keep the quality attributes of the plan, organized according to
+ISO/IEC 25010 (security, auditability, reliability, performance, usability, interoperability,
+maintainability and email deliverability), and add two categories: privacy and data protection,
+since the platform holds personal data of students, staff and company employees, and deployment
+and operations, covering how the platform runs on the department's virtual machine (containers,
+persistent volumes, the deployment script and its runbooks).
+
+Of the 36 functional requirements of the plan, 33 were implemented, 22 of them with a scope or a
+solution different from the one planned, two were dropped (the booking of presentation slots by
+companies) and one is covered by the submissions platform (the tracking of a dissertation's
+progress), while 42 new functional requirements were added during development. On the
+non-functional side, every requirement of the plan was kept, 17 of them changed, and 15 were
+added (one of which, deploying a new version without interrupting the service, is not yet
+implemented), changes that are discussed in Section~\ref{sec:req_evolution}.
 
 \section{Actors and Use Cases}
 \label{sec:req_use_cases}
@@ -233,8 +290,7 @@ Use case modelling describes the interactions between the actors and the system 
 goal. This section identifies the actors and the principal use cases; the full specifications,
 written in the standard template of name, actors, preconditions, postconditions, main flow and
 alternative flows~\cite{cockburn-2000-writing-use-cases, cockburn-1997-structuring-use-cases},
-are given in Appendix~B.
-% Appendix~\ref{ann:use_cases_appendix}
+are given in Appendix~\ref{ann:use_cases_appendix}.
 
 \subsection{Actors}
 \label{ssec:req_actors}
@@ -252,12 +308,57 @@ administrative formalization of a process, and the \textit{administrator} manage
 roles, inspects the audit trail, and acts on behalf of a user for support purposes. They are
 therefore primary actors here as well, and the \textit{sub-coordinator} appears not as a separate
 actor but as a coordinator whose authority is limited to particular editions.
-\todo{The high-level use case diagram (5-Figures/MyFigures/use\_case\_high\_level\_diagram) predates these changes: it must be redrawn with the secretariat and the administrator as primary actors, and with the use cases added after the plan (Section~\ref{sec:req_evolution}).}
+\todo{Use-case diagram: the plan's (5-Figures/MyFigures/use\_case\_high\_level\_diagram) predates these changes. Redraw it from 5-Figures/use-case-diagram-guide.md and insert it here as a figure.}
 
 \subsection{Use Case Specifications}
 \label{ssec:req_uc_specs}
+% WRITTEN 2026-12-13. The plan's eleven use cases were checked against develop and renumbered;
+% the mapping, and the code each flow was checked in, are in the comment block of
+% 3-BackMatter/final/appendix_use_cases.tex. Keep this table and that appendix in step.
 
-\todo{Copy the use-case overview from prep/chap3.tex (line 289 onwards) and update Appendix B. Check each specification against what was built rather than against what was planned --- the proposal validation loop and the assignment flow both gained states during development.}
+The use cases of the plan were revised against the delivered system, which led to three kinds
+of change. Some were kept with a different flow (the validation of a proposal, for example, gained
+the reversal of an acceptance), the plan's use case for company registration was split into
+registering an organization and submitting a proposal, and two were removed, since the scheduling
+of interviews was replaced by a free-text description of each proposal's selection process and
+the finalization of protocols by the secretariat was not implemented. Additionally, six use cases
+appeared during development, most of them around the attribution of Master's dissertations.
+Table~\ref{tab:uc_overview} lists the resulting use cases, with the requirements they cover (from
+Appendix~\ref{ann:fr_nfr_appendix}), and the ones that carry the main process are specified in
+Appendix~\ref{ann:use_cases_appendix}.
+
+\begin{table}[!tbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}p{2.6cm}|}
+        \hline
+        \textbf{ID} & \textbf{Use case} & \textbf{Primary actor} & \textbf{Requirements} \\ \hline
+        UC-01* & Create and configure an edition & Coordinator & FR-1.1, 1.6--1.8, 1.10 \\ \hline
+        UC-02* & Send the call for proposals & Coordinator & FR-5.1, FR-2.6 \\ \hline
+        UC-03* & Register an organization, or join one & Company employee & FR-4.1--4.3, 4.7--4.9 \\ \hline
+        UC-04* & Submit a proposal & Professor, company employee & FR-2.1, 2.7, 2.10, 2.12 \\ \hline
+        UC-05* & Validate a proposal & Coordinator & FR-2.2, 2.3, 2.8, 2.11 \\ \hline
+        UC-06* & Answer a clarification request & Professor, company employee & FR-2.2, FR-6.3 \\ \hline
+        UC-07* & Enroll in an edition and rank preferences & Student & FR-1.8, FR-3.1, 3.2, 3.6 \\ \hline
+        UC-08* & Run and publish the seriation & Coordinator & FR-3.3, 3.12, 3.13 \\ \hline
+        UC-09* & Offer a proposal to a candidate (Master's) & Advisor or submitter & FR-3.5, FR-7.4, 7.5 \\ \hline
+        UC-10* & Confirm an attribution & Proposal's side, student & FR-3.7, 3.9, 3.14 \\ \hline
+        UC-11 & Cancel an attribution & Coordinator & FR-3.8 \\ \hline
+        UC-12* & Act as another user for support & Coordinator, administrator & FR-4.4, FR-6.2 \\ \hline
+        UC-13 & Import grades and \glsxtrshort{ECTS} & Coordinator & FR-3.10 \\ \hline
+        UC-14 & Import a proposal into a later edition & Professor, company employee & FR-2.4 \\ \hline
+        UC-15 & Send direct emails to groups & Coordinator, administrator & FR-5.4, 5.5 \\ \hline
+    \end{tabularx}
+    \caption[Use Cases of the Platform]{Use Cases of the Platform (* specified in Appendix~\ref{ann:use_cases_appendix})}
+    \label{tab:uc_overview}
+\end{table}
+
+Two of these use cases connect the others. The validation of a proposal (UC-05) and the answer to
+a clarification request (UC-06) form a loop, which repeats until the proposal is accepted or
+rejected, while the confirmation of an attribution (UC-10) is the common end of both assignment
+paths, being reached from a seriation run in internship editions (UC-08) and from an offer made
+by the proposal's side in Master's editions (UC-09).
 
 \section{Requirements Evolution}
 \label{sec:req_evolution}
@@ -283,9 +384,9 @@ reverted, a proposal that should be reused in a later edition, a student whose a
 arrives before their account exists. Table~\ref{tab:req_evolution} lists the capabilities that
 were added after the plan, each of which was designed and documented at the time it appeared.
 
-\begin{table}[H]
+\begin{table}[!tbp] % was [H]: it did not fit and left the page before it half empty
     \centering
-    \renewcommand{\arraystretch}{1.4}
+    \renewcommand{\arraystretch}{1.25}
     \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
         \hline
         \textbf{Capability added after the plan} & \textbf{Why it appeared} \\ \hline
@@ -304,21 +405,42 @@ were added after the plan, each of which was designed and documented at the time
     \caption{Requirements Added During Development}
     \label{tab:req_evolution}
 \end{table}
-\todo{Check this table against your own scope before submitting: every row must be proposals-side work. Add the curriculum major/minor and the pre-assigned student features if you consider them requirement changes rather than refinements.}
+% SCOPE OF THE TABLE (checked 2026-12-13 against the authorship in Appendix A's comment block): every
+% row is proposals-side. The curriculum major/minor is the supervisor's work (the author,
+% 2026-12-13: "something the supervisor wanted to implement himself") and is NOT listed; the
+% pre-assigned student is a refinement of FR-2.12 and is not listed either.
 
 Two changes were reinterpretations rather than additions. The role model of the plan assumed one
-role per account and treated the secretariat and the administrator as marginal; the delivered
-system gives an account several roles and both of those groups a full interface, as described in
-Section~\ref{ssec:req_stakeholders}. And authorization, which the plan expected to enforce at the
-level of the database, is enforced in the application instead, a change that follows from
-abandoning the \glsxtrshort{BaaS} backend and is discussed where it belongs, in the security
-architecture.
-% Section~\ref{sec:design_security}
+role per account and treated the secretariat and the administrator as marginal, while the
+delivered system gives an account several roles and both of those groups a full interface, as
+described in Section~\ref{ssec:req_stakeholders}. Furthermore, authorization, which the plan
+expected to enforce at the level of the database (through row-level security), is enforced in the
+application instead, a change that follows from abandoning the \glsxtrshort{BaaS} backend and is
+discussed in Section~\ref{sec:design_security}.
 
-Finally, one requirement of the plan was not met. The automation of the legal protocols signed
-with companies participating for the first time, named in
-Section~\ref{sec:intro_problem_statement} and among the objectives in
-Section~\ref{sec:intro_objectives}, was not implemented; it is a document-management problem
-largely separable from the placement life cycle, and it was set aside in favour of the parts of
-the process that were blocking the department. Chapter~8 returns to it.
-\todo{If any requirement from Appendix A was dropped or materially narrowed beyond protocols, list it here too. A jury reads this section looking for the things that are missing from it.}
+Other requirements were kept with a narrower scope than the plan gave them, in each case because
+a simpler solution covered what the department needed at this stage, namely the following:
+
+\begin{itemize}
+  \item \textbf{Real-time updates}: only notifications reach the user in real time, while the
+    remaining pages are refreshed when they are opened (NFR-PERF-2 in Appendix~\ref{ann:fr_nfr_appendix}).
+  \item \textbf{Monitoring}: administrators have a health view of the system (database,
+    migrations, email mode and uptime), but no alerts are sent when something fails (NFR-REL-3).
+  \item \textbf{Backups}: the database is backed up daily and on demand, and copies are kept on
+    the server for 14 days, with no copy kept outside it (NFR-REL-2).
+  \item \textbf{Interoperability}: the \glsxtrshort{API} is documented with OpenAPI and the data
+    can be exported in open formats, but no external system consumes it (NFR-INTER-3).
+  \item \textbf{Content editing}: edition pages are written in Markdown, instead of the
+    \glsxtrshort{WYSIWYG} editor of the plan (FR-1.4).
+\end{itemize}
+
+Finally, some of the requirements of the plan were not implemented at the time of writing. The first is
+the automation of the legal protocols signed with companies participating for the first time,
+named in Section~\ref{sec:intro_problem_statement} and among the objectives in
+Section~\ref{sec:intro_objectives}, which is a document-management problem largely separable from
+the placement life cycle (and was left out of FR-4.1) and was set aside in favour of the parts of the process that were
+blocking the department. The other two are the booking of presentation slots by companies and the
+corresponding definition of slots by the coordinators (FR-1.2 and FR-2.5), since the editions only
+record the dates of the presentation phases. Additionally, deploying a new version without
+interrupting the service (NFR-OPS-7) was designed but not implemented. Chapter~8 returns to these.
+\todo{The author expects to finish presentation slots and protocols before submitting (2026-12-13). When development stops, update this paragraph, FR-1.2/FR-2.5 in Appendix A, the counts in Section 3.2.3, and Section 8.2.}
